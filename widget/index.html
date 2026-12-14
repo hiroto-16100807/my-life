@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#d3d3d8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>ウィジェットの更新 | My Life</title>
+    <link rel="icon" href="../icons/192.png?v=1.1.1" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/planner.css" />
+    <script type="module" src="./setup.js"></script>
+  </head>
+  <body class="widget-install">
+    <header>
+      <div>
+        <img src="../apple-touch-icon.png" width="34" height="34" alt="" />
+        <h1>My Life</h1>
+        <span></span>
+      </div>
+    </header>
+    <main>
+      <section class="card">
+        <div class="heading"><h2>ウィジェットの更新</h2></div>
+        <p class="copy">
+          タップすると、Scriptableで今日のやることとルーティンの一覧が開きます。Safariの新しいタブは開きません。
+        </p>
+        <div id="widgetUpdate" class="stack">
+          <noscript>JavaScriptを有効にして開いてください。</noscript>
+        </div>
+      </section>
+      <section class="card">
+        <div class="heading"><h2>今のウィジェットを更新する手順</h2></div>
+        <ol class="steps">
+          <li>上の「コードをコピー」を押します。</li>
+          <li>
+            「Scriptable で MyLife を開く」を押します。開かない場合は、Scriptableの緑の
+            <b>MyLife</b> の右上にある「…」を押します。
+          </li>
+          <li>
+            今のコードを長押しして「すべてを選択」→「ペースト」で置き換え、完了して保存します。名前は
+            <b>MyLife</b> のままにします。
+          </li>
+          <li>
+            ホーム画面のイーブイとピカチュウのアイコンから My Life
+            を開き、「設定」→「リストを反映」を実行します。
+          </li>
+        </ol>
+        <small
+          >既存のアプリやウィジェットの削除は不要です。タップ先の更新には時間がかかることがあります。古い動作が続く場合は、ウィジェットを長押しして「ウィジェットを編集」→「Script」で
+          MyLife を選び直してください。</small
+        >
+      </section>
+      <section class="card">
+        <div class="heading"><h2>記録を編集するとき</h2></div>
+        <p class="copy">
+          一覧は最後に反映した内容を表示します。タスクの変更や完了はホーム画面の My Life
+          アイコンから行い、もう一度「リストを反映」を押してください。
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

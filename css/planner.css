@@ -613,3 +613,28 @@ nav button[aria-current] svg {
   margin: 8px 0;
   font-family: monospace;
 }
+#widgetUpdate > details > p,
+#widgetSource > details > p {
+  margin: 8px 0;
+}
+#widgetUpdate textarea {
+  font-family: monospace;
+  margin-top: 8px;
+}
+#copyStatus {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--sub);
+}
+#copyStatus:empty {
+  display: none;
+}
+.widget-install .copy {
+  white-space: normal;
+}
+.widget-install header img {
+  border-radius: 9px;
+}
+.widget-install header span {
+  width: 34px;
+}

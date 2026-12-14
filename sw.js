@@ -1,4 +1,4 @@
-const VERSION = '993e3a6cbdd671'
+const VERSION = '4c2c6681d04024'
 const ASSETS = [
   './apple-touch-icon.png',
   './css/planner.css',
@@ -33,7 +33,9 @@ const ASSETS = [
   './js/weather.js',
   './js/widget.js',
   './manifest.json',
-  './widget/MyLife.js',
+  './widget/MyLifeToday.js',
+  './widget/index.html',
+  './widget/setup.js',
 ]
 const PREFIX = 'my-life-static-' + self.registration.scope + '-'
 const CACHE = PREFIX + VERSION
@@ -69,10 +71,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url)
   url.search = ''
   url.hash = ''
-  const key =
-    url.href === self.registration.scope
-      ? new URL('./index.html', url).href
-      : url.href
+  const key = url.pathname.endsWith('/')
+    ? new URL('./index.html', url).href
+    : url.href
   if (!urls.has(key)) return
   // ホーム画面用画像の差し替えは次のオンラインアクセスで反映する。
   if (key === new URL('./apple-touch-icon.png', self.registration.scope).href) {

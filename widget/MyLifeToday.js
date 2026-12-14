@@ -1,6 +1,13 @@
 // My Life for Scriptable • スクリプト名を MyLife にして保存してください。
 // Web アプリで「リストを反映」を押したときだけ受け取ります。ネットワーク通信は行いません。
-const home = 'https://hiroto-16100807.github.io/my-life/'
+// ウィジェットの Parameter を app にしたときだけ、確認済みのショートカットを呼ぶ。
+// 起動用 URL は固定し、受信したデータやタスク名を渡さない。
+const tapTarget =
+  String(args.widgetParameter || '')
+    .trim()
+    .toLowerCase() === 'app'
+    ? 'shortcuts://run-shortcut?name=MyLifeOpen'
+    : 'scriptable:///run/MyLife?view=today'
 const files = FileManager.local()
 const store = files.joinPath(files.libraryDirectory(), 'my-life-widget-v1.json')
 const params = args.queryParameters || {}
@@ -96,7 +103,49 @@ function column(parent, name, items, capacity) {
   }
   box.addSpacer()
 }
-widget.url = home
+const order = (a, b) =>
+  Number(a.done === day) - Number(b.done === day) || (a.time || '24:00').localeCompare(b.time || '24:00')
+const tasks = snapshot ? snapshot.tasks.filter((x) => !x.date || x.date <= day).sort(order) : []
+const routines = snapshot ? snapshot.routines.filter(scheduled).sort(order) : []
+const reflected = snapshot ? snapshot.stamp.slice(5).replace('-', '/').replace('T', ' ') + ' 反映' : ''
+
+// ウィジェットと同じ保存済みリストを読み取り専用で表示する。
+async function presentToday() {
+  const table = new UITable()
+  table.showSeparators = true
+  function row(title, subtitle = '', header = false) {
+    const r = new UITableRow()
+    r.isHeader = header
+    r.height = subtitle ? 70 : 43
+    const c = r.addText(title, subtitle)
+    c.titleFont = header ? Font.boldSystemFont(16) : Font.systemFont(16)
+    c.subtitleFont = Font.systemFont(13)
+    c.subtitleColor = muted
+    table.addRow(r)
+  }
+  row(dateText + '　My Life', reflected || '未反映', true)
+  function section(title, items) {
+    row(title + '　' + items.length + '件', '', true)
+    if (!items.length) row('なし')
+    for (const x of items) {
+      const done = x.done === day
+      const late = !x.kind && x.date && x.date < day
+      const deadline = x.time ? x.time + 'まで' : x.kind ? '時刻なし' : x.date ? '当日中' : '期限なし'
+      const status = done ? '完了' : late ? '期限超過　' + x.date.replace(/-/g, '/') : ''
+      row((done ? '✓ ' : x.kind ? '↻ ' : '○ ') + x.title, [status, deadline].filter(Boolean).join('　'))
+    }
+  }
+  if (snapshot) {
+    section('やること', tasks)
+    section('ルーティン', routines)
+    row('この一覧は閲覧専用です', '編集はホーム画面の My Life アイコンから')
+  } else {
+    row('ホーム画面の My Life を開いてください', '設定 → リストを反映')
+  }
+  await table.present()
+}
+
+widget.url = tapTarget
 widget.backgroundColor = Color.dynamic(light, dark)
 widget.setPadding(13, 14, 12, 14)
 const head = widget.addStack()
@@ -112,10 +161,6 @@ if (!snapshot) {
   write(widget, 'リストを反映してください', 12)
   widget.addSpacer()
 } else {
-  const order = (a, b) =>
-    Number(a.done === day) - Number(b.done === day) || (a.time || '24:00').localeCompare(b.time || '24:00')
-  const tasks = snapshot.tasks.filter((x) => !x.date || x.date <= day).sort(order)
-  const routines = snapshot.routines.filter(scheduled).sort(order)
   if (small) {
     write(widget, 'やること  ' + tasks.length, 11, true, true)
     if (tasks.length) line(widget, tasks[0])
@@ -134,11 +179,14 @@ if (!snapshot) {
     column(row, 'ルーティン', routines, capacity)
     widget.addSpacer()
   }
-  write(widget, snapshot.stamp.slice(5).replace('-', '/').replace('T', ' ') + ' 反映', 10, false, true)
+  write(widget, reflected, 10, false, true)
 }
 widget.refreshAfterDate = new Date(
   Math.min(now.getTime() + 30 * 60000, Date.parse(day + 'T15:00:00Z') + 30000),
 )
 Script.setWidget(widget)
-if (!config.runsInWidget) await widget.presentMedium()
+if (!config.runsInWidget) {
+  if (params.view === 'today') await presentToday()
+  else await widget.presentMedium()
+}
 Script.complete()
