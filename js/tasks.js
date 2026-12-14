@@ -1,3 +1,4 @@
+import { routineDay } from './agenda.js'
 import { data, save, put, remove } from './storage.js'
 import { today, add, day, week, jst, stamp, md } from './dates.js'
 import {
@@ -36,22 +37,7 @@ const priorities = [
   ['2', '中'],
   ['1', '低'],
 ]
-export function scheduled(x, d = today()) {
-  if (x.deleted || x.date > d) return false
-  const w = day(d)
-  switch (x.kind) {
-    case 'daily':
-      return true
-    case 'weekly':
-      return x.days.includes(w)
-    case 'monthly':
-      return +d.slice(-2) === x.nth
-    case 'weekday':
-      return w > 0 && w < 6
-    case 'weekend':
-      return w === 0 || w === 6
-  }
-}
+export const scheduled = (x, d = today()) => routineDay(x, d)
 const routineText = (x) =>
   x.kind === 'weekly'
     ? '毎週 ' + x.days.map((i) => week[i]).join('・')

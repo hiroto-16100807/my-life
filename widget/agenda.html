@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#d3d3d8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>「今日の予定」ウィジェット | My Life</title>
+    <link rel="icon" href="../icons/192.png?v=1.1.1" />
+    <link rel="stylesheet" href="../css/style.css" />
+    <link rel="stylesheet" href="../css/planner.css" />
+    <link rel="stylesheet" href="./guide.css" />
+    <script type="module" src="./guide.js"></script>
+  </head>
+  <body class="guide">
+    <header>
+      <div>
+        <img src="../apple-touch-icon.png" width="34" height="34" alt="" />
+        <h1>今日の予定</h1>
+        <span></span>
+      </div>
+    </header>
+    <main>
+      <figure>
+        <canvas id="example" role="img" width="1032" height="480"></canvas>
+        <figcaption>横長ウィジェットの表示例</figcaption>
+      </figure>
+      <section class="card">
+        <h2><span>1</span>コードを貼り替える</h2>
+        <p>
+          コピー後に Scriptable を開き、緑の
+          <b>MyLife</b> の「…」を押します。今のコードを「すべて選択」→「ペースト」で置き換えて保存します。
+        </p>
+        <div id="widgetUpdate"><noscript>JavaScriptを有効にしてください。</noscript></div>
+      </section>
+      <section class="card">
+        <h2><span>2</span>いつものアプリから反映する</h2>
+        <p>
+          ホーム画面のイーブイとピカチュウのアイコンを開きます。「設定」の下にある「更新を確認」→「更新する」で
+          1.2.0 にします。
+        </p>
+        <p>「設定」→「今日の予定を反映」→「Scriptableを開いて反映」を押します。</p>
+        <small
+          >ウィジェットは追加し直さずに使えます。表示が古い場合はウィジェットを長押しして「ウィジェットを編集」→「Script」で
+          MyLife を選び直してください。</small
+        >
+      </section>
+      <section class="card">
+        <h2><span>3</span>タップでアプリを開く</h2>
+        <div id="shortcutGuide"></div>
+        <details>
+          <summary>直接開けないとき</summary>
+          <p>
+            「URLを開く」を使うと、Safariに別の画面が開きます。ウィジェットのタップ先は MyLifeOpen
+            というショートカットに固定されています。同名の別のショートカットがあれば、名前を変更してください。
+          </p>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>

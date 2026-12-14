@@ -38,6 +38,7 @@ export function validate(s) {
       count(a.goal) &&
       ts(a.lastBackup) &&
       bool(a.gps) &&
+      (a.homeOnResume === undefined || bool(a.homeOnResume)) &&
       place(a.fixed),
   )
   check(s.weather === null || (validWeather(s.weather) && place(s.weather.place)))
@@ -249,7 +250,7 @@ export async function restore(file) {
 actions.wipe = () =>
   confirmAction(
     'すべてのデータを削除',
-    'この端末の予定・記録・画像・設定をすべて削除します。元に戻せません。必要なら先にバックアップを保存してください。ウィジェット用にScriptableに渡したコピーは、別途「ウィジェットの設定」から消去してください。',
+    'この端末の予定・記録・画像・設定をすべて削除します。元に戻せません。必要なら先にバックアップを保存してください。ウィジェット用にScriptableに渡したコピーは、別途「設定・更新」から消去してください。',
     '完全に削除する',
     async (v) => {
       if (v.word !== '削除') throw Error('「削除」と入力してください。')

@@ -629,12 +629,11 @@ nav button[aria-current] svg {
 #copyStatus:empty {
   display: none;
 }
-.widget-install .copy {
-  white-space: normal;
-}
-.widget-install header img {
-  border-radius: 9px;
-}
-.widget-install header span {
-  width: 34px;
+.agendaPreview {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+  border-radius: 20px;
+  outline: 1px solid var(--rim);
 }

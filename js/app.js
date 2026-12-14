@@ -120,6 +120,24 @@ function tick() {
   }
   if (route() === 'home' || route() === 'weather') refresh()
 }
+// iOS は再開のきっかけを通知しない。ウィジェット反映時に選択した場合だけ、
+// スタンドアロンで再び表示したときにトップへ戻る。入力・編集中は中断しない。
+function returnHome() {
+  if (
+    !data?.settings.homeOnResume ||
+    !(navigator.standalone || matchMedia('(display-mode: standalone)').matches) ||
+    editing() ||
+    $('dialog[open]') ||
+    document.activeElement?.matches('textarea,input,select,[contenteditable]')
+  )
+    return
+  if (route() !== 'home') {
+    history.replaceState({ internal: false }, '', './')
+    previous = '#home'
+    draw()
+  }
+  window.scrollTo(0, 0)
+}
 function offerUpdate() {
   const banner = $('#alert')
   banner.hidden = false
@@ -181,9 +199,13 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) flush().catch(warn)
     else {
+      returnHome()
       tick()
       refresh()
     }
+  })
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) returnHome()
   })
   window.addEventListener('online', () => refresh(true))
   window.addEventListener('offline', () => {

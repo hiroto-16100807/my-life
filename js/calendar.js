@@ -1,5 +1,5 @@
 import { data, save, put, remove } from './storage.js'
-import { today, add, day, month, week, label, jst } from './dates.js'
+import { today, add, day, month, week, label } from './dates.js'
 import {
   $,
   actions,
@@ -21,6 +21,7 @@ import {
   arrow,
   go,
 } from './ui.js'
+import { agendaFor, occurs } from './agenda.js'
 import { scheduled } from './tasks.js'
 import { bindGenres, genreField, eventGenre, swatch, colorFor, ink } from './genres.js'
 
@@ -36,54 +37,8 @@ export function resetCalendar() {
   selected = undefined
   limit = 10
 }
-export function occurs(e, d) {
-  if (d < e.date || (e.until && d > e.until) || e.skip.includes(d)) return false
-  return (
-    d === e.date ||
-    e.repeat === 'daily' ||
-    (e.repeat === 'weekly' && day(e.date) === day(d)) ||
-    (e.repeat === 'monthly' && d.slice(-2) === e.date.slice(-2))
-  )
-}
-// 予定そのものは複製しない。各リストの現在の状態から日付別の表示を作る。
-function items(d) {
-  const now = today(),
-    rows = []
-  for (const e of data.events)
-    if (occurs(e, d))
-      rows.push({
-        type: 'event',
-        x: e,
-        time: e.start,
-        caption: e.start || '終日',
-        color: e.color,
-        done: false,
-      })
-  for (const x of data.tasks) {
-    const carry = d === now && (!x.date || x.date < now) && (!x.completed || jst(x.completed).startsWith(d))
-    if (x.date !== d && !carry) continue
-    const late = x.date && x.date < d
-    rows.push({
-      type: 'task',
-      x,
-      time: late ? '00:00' : x.time || '24:00',
-      caption: late ? '超過' : x.time || (!x.date ? '未定' : '期限'),
-      color: late ? 'coral' : 'aqua',
-      done: !!x.completed,
-    })
-  }
-  for (const x of data.routines)
-    if (scheduled(x, d))
-      rows.push({
-        type: 'routine',
-        x,
-        time: x.time || '24:00',
-        caption: x.time || '日課',
-        color: 'violet',
-        done: x.done.includes(d),
-      })
-  return rows.sort((a, b) => Number(a.done) - Number(b.done) || a.time.localeCompare(b.time))
-}
+export { occurs }
+const items = (d) => agendaFor(data, d, today())
 const typeIcon = (t) => (t === 'routine' ? 'repeat-2' : t === 'task' ? 'list-checks' : 'calendar-days')
 function mark(row) {
   return row.type === 'event' ? swatch(row.color) : ic(typeIcon(row.type), 15, 'kind-' + row.type)
