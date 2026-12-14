@@ -1,6 +1,9 @@
-const VERSION = '7c83f21f1ab275'
+const VERSION = 'cb183b1038a4ad'
 const ASSETS = [
+  './css/planner.css',
   './css/style.css',
+  './fonts/DotGothic16.woff2',
+  './fonts/OFL.txt',
   './icons/180.png',
   './icons/192.png',
   './icons/512.png',
@@ -15,16 +18,21 @@ const ASSETS = [
   './js/cities.js',
   './js/dates.js',
   './js/feelings.js',
+  './js/genres.js',
+  './js/homeIcon.js',
   './js/icons.js',
   './js/messages.js',
   './js/notes.js',
+  './js/reflection.js',
   './js/savings.js',
   './js/settings.js',
   './js/storage.js',
   './js/tasks.js',
   './js/ui.js',
   './js/weather.js',
+  './js/widget.js',
   './manifest.json',
+  './widget/MyLife.js',
 ]
 const PREFIX = 'my-life-static-' + self.registration.scope + '-'
 const CACHE = PREFIX + VERSION
@@ -65,6 +73,23 @@ self.addEventListener('fetch', (e) => {
       ? new URL('./index.html', url).href
       : url.href
   if (!urls.has(key)) return
+  // ホーム画面用画像の差し替えは次のオンラインアクセスで反映する。
+  if (key === new URL('./icons/180.png', self.registration.scope).href) {
+    e.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE)
+        try {
+          const fresh = await fetch(e.request, { cache: 'no-cache' })
+          if (fresh.ok) {
+            await cache.put(key, fresh.clone()).catch(() => {})
+            return fresh
+          }
+        } catch {}
+        return (await cache.match(key)) || Response.error()
+      })(),
+    )
+    return
+  }
   e.respondWith(
     caches
       .open(CACHE)

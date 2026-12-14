@@ -1,5 +1,6 @@
 // Lucide icons (ISC / MIT). See icons/LICENSE.txt
 export const icons={
+  "palette": "<path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\" />  <circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\" />  <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\" />  <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\" />  <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />",
   "house": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" />  <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />",
   "calendar-days": "<path d=\"M8 2v3\" />  <path d=\"M16 2v3\" />  <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />  <path d=\"M3 9h18\" />  <path d=\"M8 13h.01\" />  <path d=\"M12 13h.01\" />  <path d=\"M16 13h.01\" />  <path d=\"M8 17h.01\" />  <path d=\"M12 17h.01\" />  <path d=\"M16 17h.01\" />",
   "piggy-bank": "<path d=\"M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z\" />  <path d=\"M16 10h.01\" />  <path d=\"M2 8v1a2 2 0 0 0 2 2h1\" />",

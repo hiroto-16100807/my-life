@@ -1,15 +1,19 @@
-// スキーマを変える場合は DB_VERSION を上げ、upgrade と migrate を追加する。
+// オブジェクトストアを変更する場合は DB_VERSION を上げる。データ形式の変更は schema と migrate で扱う。
 const DB_VERSION = 1
 const DB_NAME = 'my-life-private'
+// WebKit では画像の復元時にも初めからバイト列を使い、Blob の書き込みが止まる場合を避ける。
 let db,
-  useBytes = false,
+  useBytes =
+    /AppleWebKit/i.test(globalThis.navigator?.userAgent || '') &&
+    !/Chrom(e|ium)\//i.test(globalThis.navigator?.userAgent || ''),
   queue = Promise.resolve()
 export let data
 export const uid = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) => n.toString(16).padStart(2, '0')).join('')
 export const nagoya = { name: '名古屋市', area: '愛知県', lat: 35.1815, lon: 136.9066 }
 export const initial = () => ({
-  schema: 1,
+  schema: 2,
+  genres: [],
   revision: 0,
   events: [],
   tasks: [],
@@ -21,9 +25,23 @@ export const initial = () => ({
   settings: { theme: 'system', goal: 0, fixed: { ...nagoya }, gps: false, lastBackup: 0 },
   weather: null,
 })
-function migrate(saved) {
+export function migrate(saved) {
   if (saved === undefined) return initial()
-  if (saved.schema !== 1) throw new Error('対応していないデータ形式です。アプリを更新してください。')
+  if (saved.schema === 1) {
+    // 旧版のカテゴリーと色を再利用可能なジャンルに変換。本文と画像 ID は変更しない。
+    saved.genres = []
+    for (const e of saved.events) {
+      if (typeof e.cat !== 'string') throw Error('予定のカテゴリーを読み込めません。')
+      let g = saved.genres.find((x) => x.title === e.cat && x.color === e.color)
+      if (!g && e.cat) {
+        g = { id: uid(), title: e.cat, color: e.color }
+        saved.genres.push(g)
+      }
+      e.genreId = g?.id || ''
+    }
+    saved.schema = 2
+  }
+  if (saved.schema !== 2) throw new Error('対応していないデータ形式です。アプリを更新してください。')
   return saved
 }
 const result = (r) =>

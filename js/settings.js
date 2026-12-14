@@ -2,15 +2,16 @@ import { data, save } from './storage.js'
 import { stamp, money } from './dates.js'
 import { $, actions, ic, btn, card, esc, segment, external, toast, redraw, form, field } from './ui.js'
 import { regionControls } from './weather.js'
+import { widgetGuide } from './widget.js'
 import { restore } from './backup.js'
 export const NAME = 'My Life',
-  VERSION = '1.0.0'
+  VERSION = '1.1.0'
 const media = matchMedia('(prefers-color-scheme: dark)')
 export function theme() {
   const s = data.settings.theme
   const dark = s === 'dark' || (s === 'system' && media.matches)
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  $('meta[name="theme-color"]').content = dark ? '#171a20' : '#f2f4f7'
+  $('meta[name="theme-color"]').content = dark ? '#212126' : '#d3d3d8'
 }
 media.addEventListener?.('change', () => {
   if (data) theme()
@@ -34,6 +35,7 @@ export function settings() {
       ),
       'sun',
     ) +
+    setting('iPhoneウィジェット', widgetGuide(), 'smartphone') +
     setting('天気の地域', `<div id="region">${regionControls()}</div>`, 'map-pin') +
     setting(
       '節約目標',
@@ -55,12 +57,12 @@ export function settings() {
     ) +
     setting(
       'ホーム画面に追加',
-      `<p class="copy">iPhone の Safari で開き、共有ボタンから「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして「追加」をタップしてください。</p><small>Safari とホーム画面で保存領域が分かれる場合があります。移行にはバックアップをお使いください。</small>`,
+      `<p class="copy">iPhone の Safari で開き、共有ボタンから「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして「追加」をタップしてください。</p><small>Safari とホーム画面で保存領域が分かれる場合があります。移行にはバックアップをお使いください。</small><div class="stack">${btn('go', '写真からアイコンを準備', 'image', 'icon')}</div>`,
       'smartphone',
     ) +
     setting(
       'プライバシー',
-      `<p class="copy">予定、気持ち、メモ、画像は外部に送信しません。天気のために地域の座標を Open-Meteo に送信します。端末の地名検索で候補がないときだけ、検索語を同社の地名検索に送ります。アクセス解析は使いません。</p>
+      `<p class="copy">予定、気持ち、メモ、画像は外部に送信しません。天気のために地域の座標を Open-Meteo に送信します。端末の地名検索で候補がないときだけ、検索語を同社の地名検索に送ります。ウィジェットを使う場合は、操作時のみリストをScriptableに渡します。アクセス解析は使いません。</p>
     <small>外部リンクは通信が必要です。移動先のプライバシーポリシーが適用されます。端末のロックで記録を保護してください。</small>
     <p>天気　${external('https://open-meteo.com/', 'Open-Meteo')}<br>地名　${external('https://www.geonames.org/', 'GeoNames')}（加工）<br>${external('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}　・　アイコン　${external('https://lucide.dev/', 'Lucide')}</p>`,
       'shield-check',

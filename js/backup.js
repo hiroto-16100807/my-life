@@ -1,10 +1,11 @@
-import { save, snapshot, imageIDs } from './storage.js'
+import { save, snapshot, imageIDs, migrate } from './storage.js'
 import { dateOK, timeOK, jst, stamp } from './dates.js'
 import { within, imageOK } from './notes.js'
 import { validWeather, stopWeather } from './weather.js'
 import { $, actions, confirmAction, field, sheet, safeLink } from './ui.js'
 
-const format = 'MyLife-v1'
+import { colorOK } from './genres.js'
+const format = 'MyLife-v2'
 const check = (value) => {
   if (!value) throw Error('形式や内容が正しくないか、ファイルが破損しています。')
 }
@@ -24,12 +25,13 @@ const place = (x) =>
   Number.isFinite(x.lon) &&
   Math.abs(x.lon) <= 180
 const oneOf = (v, ...opts) => opts.includes(v)
-const moment = (x) => txt(x, 'title', 'body', 'cat', 'level') && /^[1-5]?$/.test(x.level) && when(x.when)
+const moment = (x) =>
+  txt(x, 'title', 'body') && (x.summary === undefined || str(x.summary)) && (dateOK(x.when) || when(x.when))
 const time = (v) => v === '' || timeOK(v)
 const date = (v) => v === '' || dateOK(v)
 
 export function validate(s) {
-  check(s.schema === 1 && count(s.revision))
+  check(s.schema === 2 && count(s.revision))
   const a = s.settings
   check(
     oneOf(a.theme, 'system', 'light', 'dark') &&
@@ -47,6 +49,11 @@ export function validate(s) {
       ids.add(x.id)
     }
   }
+  check(Array.isArray(s.genres))
+  for (const g of s.genres) {
+    check(isId(g.id) && !ids.has(g.id) && str(g.title) && g.title.trim() && colorOK(g.color))
+    ids.add(g.id)
+  }
   for (const e of s.events)
     check(
       dateOK(e.date) &&
@@ -55,7 +62,8 @@ export function validate(s) {
         time(e.end) &&
         (e.all ? e.start === '' && e.end === '' : e.start && (!e.end || e.end > e.start)) &&
         cat(e) &&
-        oneOf(e.color, 'blue', 'green', 'gold', 'violet', 'rose') &&
+        colorOK(e.color) &&
+        (e.genreId === '' || s.genres.some((g) => g.id === e.genreId)) &&
         oneOf(e.repeat, 'none', 'daily', 'weekly', 'monthly') &&
         date(e.until) &&
         (!e.until || e.until >= e.date) &&
@@ -90,7 +98,12 @@ export function validate(s) {
   for (const x of s.savings)
     check(dateOK(x.date) && cat(x) && count(x.amount) && x.amount > 0 && x.amount <= 999999999)
   for (const x of s.feelings)
-    check(moment(x) && bool(x.archived) && Array.isArray(x.recalls) && x.recalls.every(moment))
+    check(
+      moment(x) &&
+        (x.archived == null || bool(x.archived)) &&
+        Array.isArray(x.recalls) &&
+        x.recalls.every(moment),
+    )
   const paths = new Set(s.folders.map((x) => x.id))
   for (const x of [...s.folders, ...s.files])
     check((x.parent === '' || paths.has(x.parent)) && !within(x.parent, x.id, s.folders))
@@ -142,7 +155,13 @@ export async function makeBackup() {
 }
 export async function readBackup(file) {
   const { meta, checksum, images } = JSON.parse(await file.text())
-  check(meta.format === format && ts(meta.created) && checksum === (await digest(meta)))
+  check(
+    ((meta.format === format && meta.state?.schema === 2) ||
+      (meta.format === 'MyLife-v1' && meta.state?.schema === 1)) &&
+      ts(meta.created) &&
+      checksum === (await digest(meta)),
+  )
+  migrate(meta.state)
   validate(meta.state)
   const ids = imageIDs(meta.state),
     all = new Map()
@@ -230,7 +249,7 @@ export async function restore(file) {
 actions.wipe = () =>
   confirmAction(
     'すべてのデータを削除',
-    'この端末の予定・記録・画像・設定をすべて削除します。元に戻せません。必要なら先にバックアップを保存してください。',
+    'この端末の予定・記録・画像・設定をすべて削除します。元に戻せません。必要なら先にバックアップを保存してください。ウィジェット用にScriptableに渡したコピーは、別途「ウィジェットの設定」から消去してください。',
     '完全に削除する',
     async (v) => {
       if (v.word !== '削除') throw Error('「削除」と入力してください。')

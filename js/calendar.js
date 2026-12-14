@@ -1,9 +1,8 @@
 import { data, save, put, remove } from './storage.js'
-import { today, add, day, month, week, md, label } from './dates.js'
+import { today, add, day, month, week, label, jst } from './dates.js'
 import {
   $,
   actions,
-  go,
   btn,
   ib,
   ic,
@@ -13,14 +12,17 @@ import {
   check,
   select,
   titleField,
-  catMemo,
+  area,
   both,
   card,
   empty,
   confirmAction,
   redraw,
   arrow,
+  go,
 } from './ui.js'
+import { scheduled } from './tasks.js'
+import { bindGenres, genreField, eventGenre, swatch, colorFor, ink } from './genres.js'
 
 const repeats = [
   ['none', 'なし'],
@@ -28,15 +30,12 @@ const repeats = [
   ['weekly', '毎週（開始日と同じ曜日）'],
   ['monthly', '毎月（開始日と同じ日）'],
 ]
-const colors = [
-  ['blue', 'ブルー'],
-  ['green', 'グリーン'],
-  ['violet', 'パープル'],
-  ['gold', 'オレンジ'],
-  ['rose', 'ピンク'],
-]
 let selected,
-  limit = 12
+  limit = 10
+export function resetCalendar() {
+  selected = undefined
+  limit = 10
+}
 export function occurs(e, d) {
   if (d < e.date || (e.until && d > e.until) || e.skip.includes(d)) return false
   return (
@@ -46,72 +45,127 @@ export function occurs(e, d) {
     (e.repeat === 'monthly' && d.slice(-2) === e.date.slice(-2))
   )
 }
-const at = (d) => data.events.filter((e) => occurs(e, d)).sort((a, b) => a.start.localeCompare(b.start))
-const dot = (e) => `<i class="dot ${e.color}"></i>`
+// 予定そのものは複製しない。各リストの現在の状態から日付別の表示を作る。
+function items(d) {
+  const now = today(),
+    rows = []
+  for (const e of data.events)
+    if (occurs(e, d))
+      rows.push({
+        type: 'event',
+        x: e,
+        time: e.start,
+        caption: e.start || '終日',
+        color: e.color,
+        done: false,
+      })
+  for (const x of data.tasks) {
+    const carry = d === now && (!x.date || x.date < now) && (!x.completed || jst(x.completed).startsWith(d))
+    if (x.date !== d && !carry) continue
+    const late = x.date && x.date < d
+    rows.push({
+      type: 'task',
+      x,
+      time: late ? '00:00' : x.time || '24:00',
+      caption: late ? '超過' : x.time || (!x.date ? '未定' : '期限'),
+      color: late ? 'coral' : 'aqua',
+      done: !!x.completed,
+    })
+  }
+  for (const x of data.routines)
+    if (scheduled(x, d))
+      rows.push({
+        type: 'routine',
+        x,
+        time: x.time || '24:00',
+        caption: x.time || '日課',
+        color: 'violet',
+        done: x.done.includes(d),
+      })
+  return rows.sort((a, b) => Number(a.done) - Number(b.done) || a.time.localeCompare(b.time))
+}
+const typeIcon = (t) => (t === 'routine' ? 'repeat-2' : t === 'task' ? 'list-checks' : 'calendar-days')
+function mark(row) {
+  return row.type === 'event' ? swatch(row.color) : ic(typeIcon(row.type), 15, 'kind-' + row.type)
+}
 export function dateCard() {
   const d = today(),
-    events = at(d),
+    rows = items(d),
     [m, n] = d.slice(5).split('-').map(Number)
-  return `<button class="card homecard dates" data-a="go" data-v="schedule">
+  return `<button class="card homecard dates" data-a="go" data-v="calendar">
     <span class="date"><strong>${m}<small>月</small>${n}<small>日</small></strong><span>${week[day(d)]}曜日</span></span>
-    <span class="agenda"><b>${ic('calendar-days', 17, 'blue')}今日の予定</b>
+    <span class="agenda"><b>${ic('calendar-days', 17)}今日の予定</b>
     ${
-      events.length
-        ? events
-            .slice(0, 3)
+      rows.length
+        ? rows
+            .slice(0, 4)
             .map(
-              (e) =>
-                `<span class="eventmini">${dot(e)}<time>${e.start || '終日'}</time><span class="cut">${esc(e.title)}</span></span>`,
+              (row) =>
+                `<span class="eventmini ${row.done ? 'checked' : ''}">${mark(row)}<time>${row.caption}</time><span class="cut">${esc(row.x.title)}</span></span>`,
             )
             .join('')
         : '<span class="muted">今日の予定はありません</span>'
     }
-    ${events.length > 3 ? `<small>ほか ${events.length - 3} 件</small>` : ''}</span>${arrow}</button>`
+    ${rows.length > 4 ? `<small>ほか ${rows.length - 4} 件</small>` : ''}</span>${arrow}</button>`
 }
-function eventRows(d, events = at(d)) {
+function eventRows(d) {
   return (
-    events
-      .map(
-        (e) => `<button class="item" data-a="editEvent" data-v="${e.id}/${d}">${dot(e)}
-    <span class="grow"><strong>${esc(e.title)}</strong> ${e.repeat !== 'none' ? ic('repeat-2', 14, 'muted') : ''}
-    <small>${e.start ? e.start + (e.end ? ' 〜 ' + e.end : '') : '終日'}　${esc(e.cat)}</small>
-    ${e.memo ? `<span class="cut muted">${esc(e.memo)}</span>` : ''}</span>${ic('pencil', 16, 'muted')}</button>`,
-      )
+    items(d)
+      .map((row) => {
+        const { x, type, done } = row,
+          isEvent = type === 'event'
+        const action = isEvent ? 'editEvent' : type === 'task' ? 'taskEdit' : 'routineEdit'
+        const value = isEvent ? x.id + '/' + d : x.id
+        const detail = isEvent
+          ? (x.start ? x.start + (x.end ? ' 〜 ' + x.end : '') : '終日') + '　' + x.cat
+          : (type === 'task' ? 'タスク' : 'ルーティン') +
+            '　' +
+            (x.date && x.date < d && type === 'task' ? x.date + ' ' : '') +
+            (x.time ? x.time + 'まで' : type === 'task' ? (x.date ? '当日まで' : '期限なし') : '時刻なし') +
+            (done ? '　完了' : '')
+        return `<button class="item ${done ? 'checked' : ''}" data-a="${action}" data-v="${value}">${mark(row)}
+     <span class="grow"><strong>${esc(x.title)}</strong> ${isEvent && x.repeat !== 'none' ? ic('repeat-2', 14, 'muted') : ''}
+     <small>${esc(detail)}</small>${x.memo ? `<span class="cut muted">${esc(x.memo)}</span>` : ''}</span>${ic('pencil', 16, 'muted')}</button>`
+      })
       .join('') || empty('予定はありません')
   )
 }
 function group(d, title) {
+  const full = d.slice(0, 4) === today().slice(0, 4) ? label(d) : d.slice(0, 4) + '年' + label(d)
   return card(
-    `${title} <small>${label(d)}</small>`,
+    title ? `${title} <small>${full}</small>` : full,
     eventRows(d),
-    ib('addEvent', 'plus', 'この日に追加', d),
+    btn('addEvent', '予定を追加', 'plus', d, 'primary'),
+    'agendaGroup',
   )
 }
-// 各系列の次回を求め、遠い将来の単発予定も列挙する。
 function upcoming(from) {
-  const days = new Set()
-  for (const e of data.events) {
-    let d = e.date < from ? from : e.date
-    if (e.repeat === 'none') {
-      if (occurs(e, d)) days.add(d)
+  const dates = new Set()
+  // 周期の異なる各系列から必要な日数だけ取り出す。
+  for (const x of [...data.events, ...data.routines.filter((x) => !x.deleted)]) {
+    let d = from < x.date ? x.date : from
+    if (x.repeat === 'none') {
+      if (occurs(x, d)) dates.add(d)
       continue
     }
-    if (e.repeat === 'weekly') d = add(d, (day(e.date) - day(d) + 7) % 7)
-    if (e.repeat === 'monthly') d = month(d)
-    for (let i = 0; i <= limit && d.length === 10 && (!e.until || d <= e.until);) {
-      const occurrence = e.repeat === 'monthly' ? d.slice(0, 8) + e.date.slice(8) : d
-      if (
-        occurrence >= from &&
-        new Date(occurrence).getUTCMonth() === new Date(d).getUTCMonth() &&
-        occurs(e, occurrence)
-      ) {
-        days.add(occurrence)
-        i++
+    let remaining = limit + 1
+    for (
+      let n = 0;
+      n <= (limit + 2 + (x.skip?.length || 0)) * 62 &&
+      remaining > 0 &&
+      d.length === 10 &&
+      (!x.until || d <= x.until);
+      n++
+    ) {
+      if (x.kind ? scheduled(x, d) : occurs(x, d)) {
+        dates.add(d)
+        remaining--
       }
-      d = e.repeat === 'monthly' ? month(d, 1) : add(d, e.repeat === 'weekly' ? 7 : 1)
+      d = add(d, 1)
     }
   }
-  const list = [...days].sort()
+  for (const task of data.tasks) if (task.date >= from) dates.add(task.date)
+  const list = [...dates].sort()
   return (
     list
       .slice(0, limit)
@@ -121,35 +175,44 @@ function upcoming(from) {
     empty('今後の予定はありません')
   )
 }
-export function schedule() {
-  const d = today()
-  return (
-    both(
-      btn('addEvent', '予定を追加', 'plus', d, 'primary'),
-      btn('calendar', 'カレンダーを開く', 'calendar-days', '', 'soft'),
-    ) +
-    group(d, '今日') +
-    group(add(d, 1), '明日') +
-    card('今後の予定', upcoming(add(d, 2)))
-  )
+function monthCell(date, first, d) {
+  const current = date === today(),
+    same = first.slice(0, 7) === date.slice(0, 7)
+  const rows = items(date)
+  const content = rows
+    .slice(0, 2)
+    .map((row) => {
+      const c = colorFor(row.color)
+      const prefix = row.type === 'routine' ? '↻ ' : row.type === 'task' ? (row.done ? '✓ ' : '▫ ') : ''
+      return `<span class="strip ${row.done ? 'finished' : ''}" style="background:${c};color:${ink(c)}">${prefix}${esc(row.x.title)}</span>`
+    })
+    .join('')
+  return `<button data-a="pickDay" data-v="${date}" aria-label="${date}　${rows.length}件" aria-pressed="${date === d}" class="daycell ${same ? '' : 'outside'} ${current ? 'istoday' : ''}">
+    <span class="daynum">${+date.slice(-2)}${rows.length > 2 ? `<span>+${rows.length - 2}</span>` : ''}</span>${content}</button>`
 }
 export function calendar() {
   const d = selected || today(),
     first = month(d)
-  let cells = [...week].map((w) => `<small>${w}</small>`).join('')
+  let cells = [...week].map((w) => `<span class="weekday">${w}</span>`).join('')
   for (let i = 0; i < 42; i++) {
     const date = add(first, i - day(first))
-    if (i >= 28 && i % 7 === 0 && date >= month(d, 1)) break
-    cells += `<button data-a="pickDay" data-v="${date}" aria-label="${date}" class="${date.slice(0, 7) === d.slice(0, 7) ? '' : 'faint'} ${date === today() ? 'today' : ''} ${date === d ? 'chosen' : ''}">${+date.slice(-2)}<span>${at(date).slice(0, 3).map(dot).join('')}</span></button>`
+    if (i >= 28 && i % 7 === 0 && date >= month(first, 1)) break
+    cells += monthCell(date, first, d)
   }
+  const tools = `<div class="row monthnav">${ib('pickDay', 'chevron-left', '前月', month(d, -1))}${btn('pickDay', '今日', '', today())}${ib('pickDay', 'chevron-right', '翌月', month(d, 1))}${ib('go', 'palette', 'ジャンル管理', 'genres')}</div>`
   return (
     card(
       `${+d.slice(0, 4)}年${+d.slice(5, 7)}月`,
-      `<div class="calendar">${cells}</div>`,
-      `<div class="row">${ib('pickDay', 'chevron-left', '前月', month(d, -1))}${btn('pickDay', '今日', '', today())}${ib('pickDay', 'chevron-right', '翌月', month(d, 1))}</div>`,
-    ) + card(label(d), eventRows(d), btn('addEvent', '予定を追加', 'plus', d, 'primary'))
+      `<div class="monthgrid">${cells}</div>`,
+      tools,
+      'monthly',
+    ) +
+    group(d, d === today() ? '今日' : d === add(today(), 1) ? '明日' : '') +
+    group(add(d, 1), d === today() ? '明日' : '翌日') +
+    card('今後の予定', upcoming(add(d, 2)))
   )
 }
+
 function truncate(s, orig, d, only) {
   if (only) s.events.find((x) => x.id === orig.id).skip.push(d)
   else if (d === orig.date) remove(s, 'events', orig.id)
@@ -165,15 +228,15 @@ function edit(d, e = {}) {
     : ''
   form(
     e.id ? '予定を編集' : '予定を追加',
-    titleField('予定名', e.title) +
+    genreField(e) +
+      titleField('予定名', e.title) +
       scope +
       field('日付', 'date', d, 'date', 'required') +
       check('終日', 'all', e.all) +
       `<div id="times">${both(field('開始時刻', 'start', e.start ?? '09:00', 'time', 'required'), field('終了時刻', 'end', e.end, 'time'))}</div>` +
       select('繰り返し', 'repeat', e.repeat || 'none', repeats) +
       `<div id="until">${field('繰り返し終了日（任意）', 'until', e.until, 'date')}</div>` +
-      select('色', 'color', e.color || 'blue', colors) +
-      catMemo(e),
+      area('メモ（任意）', e.memo),
     async (v) => {
       const all = !!v.all,
         only = v.scope === 'one'
@@ -181,14 +244,17 @@ function edit(d, e = {}) {
       const repeat = only ? 'none' : v.repeat,
         until = repeat === 'none' ? '' : v.until
       if (until && until < v.date) throw Error('繰り返し終了日をご確認ください。')
+      const genre = eventGenre(v)
       await save((s) => {
+        if (genre.create) s.genres.push(genre.create)
         if (recurring) truncate(s, e, d, only)
         put(s, 'events', {
           id: recurring ? undefined : e.id,
           title: v.title,
-          cat: v.cat,
+          cat: genre.cat,
+          genreId: genre.genreId,
           memo: v.memo,
-          color: v.color,
+          color: genre.color,
           date: v.date,
           all,
           start: all ? '' : v.start,
@@ -198,11 +264,12 @@ function edit(d, e = {}) {
           skip: recurring && !only ? e.skip.filter((x) => x >= d) : [],
         })
       })
-      selected = v.date
+      selected = v.date === today() ? undefined : v.date
       redraw()
     },
     {
       setup(f) {
+        bindGenres(f)
         const el = f.elements
         function sync() {
           $('#times', f).hidden = el.all.checked
@@ -232,7 +299,7 @@ function edit(d, e = {}) {
 }
 Object.assign(actions, {
   calendar() {
-    selected = today()
+    selected = undefined
     go('calendar')
   },
   moreEvents() {
@@ -240,7 +307,8 @@ Object.assign(actions, {
     redraw()
   },
   pickDay(v) {
-    selected = v
+    selected = v === today() ? undefined : v
+    limit = 10
     redraw()
   },
   addEvent: (d) => edit(d || today()),

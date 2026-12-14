@@ -5,22 +5,24 @@
 }
 :root {
   color-scheme: light;
-  --bg: #f2f4f7;
-  --panel: #fff;
-  --fg: #202731;
-  --muted: #697584;
-  --sub: #52606e;
-  --line: #e9edf2;
-  --field: #f5f7fa;
-  --soft: #eaf2fc;
-  --blue: #376fae;
-  --green: #32846e;
-  --violet: #9670b6;
-  --gold: #c49037;
+  --bg: #d3d3d8;
+  --panel: #ebebee;
+  --fg: #303035;
+  --muted: #62626c;
+  --sub: #505058;
+  --line: #ceced4;
+  --field: #f8f8fa;
+  --soft: #dadade;
+  --blue: #4d4d59;
+  --green: #4b6359;
+  --violet: #70627f;
+  --gold: #806434;
   --red: #c24348;
   --orange: #ad6108;
-  --bar: rgba(255, 255, 255, 0.96);
-  --shadow: 0 2px 6px #1d385304, 0 0 0 1px #243c5703;
+  --bar: rgba(247, 247, 249, 0.96);
+  --shadow: 0 2px 4px #29293309;
+  --rim: #b6b6be;
+  --bubble: #f4f4f6;
   --width: 760px;
   --pad: 20px;
   --gap: 14px;
@@ -38,22 +40,24 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #171a20;
-  --panel: #242830;
-  --fg: #f2f5f9;
-  --muted: #adb7c6;
-  --sub: #ccd5e0;
-  --line: #363e49;
-  --field: #2d343e;
-  --soft: #2c4159;
-  --blue: #92c3ff;
-  --green: #80d5b4;
-  --gold: #f1c375;
-  --violet: #ccacf3;
+  --bg: #212126;
+  --panel: #303037;
+  --fg: #f3f3f5;
+  --muted: #bebec6;
+  --sub: #dbdbe0;
+  --line: #494952;
+  --field: #404048;
+  --soft: #464651;
+  --blue: #e0e0eb;
+  --green: #b7d4c9;
+  --gold: #efcc8e;
+  --violet: #d1bfdc;
   --red: #ff9092;
   --orange: #ffbb68;
-  --bar: rgba(34, 38, 45, 0.96);
+  --bar: rgba(42, 42, 48, 0.96);
   --shadow: none;
+  --rim: #505059;
+  --bubble: #3d3d45;
 }
 body,
 h1,
@@ -123,7 +127,7 @@ a {
 [hidden] {
   display: none !important;
 }
-.icon {
+svg.icon {
   display: inline-block;
   vertical-align: middle;
   flex: none;
@@ -414,7 +418,7 @@ button.red:not(.ib, .item) {
 }
 .primary,
 .danger {
-  background: #396fae;
+  background: #575760;
   color: white;
 }
 .danger {
@@ -446,7 +450,7 @@ button.red:not(.ib, .item) {
   gap: 9px;
 }
 .chev {
-  color: #96a1ae;
+  color: #80808a;
   flex-shrink: 0;
 }
 .homecard {
@@ -567,7 +571,7 @@ button.red:not(.ib, .item) {
   place-items: center;
   width: 21px;
   height: 21px;
-  border: 1.5px solid #b8c3cf;
+  border: 1.5px solid #93939d;
   border-radius: 100%;
 }
 .done .name {
@@ -673,10 +677,10 @@ summary {
   font-size: 13px;
 }
 .sky {
-  color: #6b9cca;
+  color: #738294;
 }
 .sunny {
-  color: #dfa639;
+  color: #b58332;
 }
 .weathericon {
   stroke-width: 1.75;
@@ -844,65 +848,11 @@ progress::-webkit-progress-value {
   color: var(--fg);
   font-size: 16px;
 }
-.bars {
-  display: flex;
-  align-items: flex-end;
-  margin-top: 14px;
-}
-.bars div {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  flex: 1;
-  gap: 6px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.bars span {
-  font-size: 10px;
-  max-width: 100%;
-  text-align: center;
-}
-.bars i {
-  display: block;
-  width: 42%;
-  border-radius: 4px 4px 0 0;
-  background: var(--green);
-}
-div.calendar,
 .weekdays {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   text-align: center;
   row-gap: 5px;
-}
-div.calendar button {
-  flex-direction: column;
-  border-radius: 12px;
-  min-height: 48px;
-  gap: 2px;
-  border: 1px solid transparent;
-}
-div.calendar .today {
-  color: var(--blue);
-  border-color: var(--blue);
-  font-weight: bold;
-}
-div.calendar .chosen {
-  background: var(--soft);
-  color: var(--blue);
-}
-div.calendar button > span {
-  height: 6px;
-  display: flex;
-  gap: 2px;
-}
-div.calendar .dot {
-  width: 5px;
-  height: 5px;
-}
-.faint {
-  opacity: 0.44;
 }
 .weekdays label {
   display: grid;
@@ -1437,9 +1387,7 @@ figure {
   .pair button {
     font-size: 12px;
   }
-  div.calendar button {
-    min-height: 42px;
-  }
+
   .noteitem {
     gap: 1px;
   }

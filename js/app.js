@@ -1,28 +1,14 @@
 import { data, startDB } from './storage.js'
-import {
-  $,
-  $$,
-  actions,
-  ib,
-  ic,
-  btn,
-  route,
-  param,
-  go,
-  sheet,
-  close,
-  redraw,
-  warn,
-  toast,
-  esc,
-} from './ui.js'
+import { $, actions, ib, ic, btn, route, go, sheet, close, redraw, warn, toast, esc } from './ui.js'
 import { today, jst } from './dates.js'
 import { NAME, settings, bindSettings, theme } from './settings.js'
-import { dateCard, schedule, calendar } from './calendar.js'
+import { iconPage, bindIcon } from './homeIcon.js'
+import { genres } from './genres.js'
+import { dateCard, resetCalendar, calendar } from './calendar.js'
 import { tasks, bindTasks } from './tasks.js'
 import { weatherCard, weather, refresh } from './weather.js'
-import { savings, savingCard, bindSavings } from './savings.js'
-import { feelings, feelingCard, bindFeelings } from './feelings.js'
+import { savings, savingCard } from './savings.js'
+import { feelings, feelingCard } from './feelings.js'
 import {
   notes,
   notesCard,
@@ -36,20 +22,22 @@ import {
 } from './notes.js'
 const home = () => dateCard() + tasks(true) + weatherCard() + savingCard() + feelingCard() + notesCard()
 const pages = {
+  icon: ['アイコン設定', 'smartphone', iconPage, bindIcon],
   home: [NAME, 'house', home],
-  schedule: ['予定管理', 'calendar-days', schedule],
+  schedule: ['カレンダー', 'calendar-days', calendar],
+  genres: ['ジャンル管理', 'calendar-days', genres],
   calendar: ['カレンダー', 'calendar-days', calendar],
   tasks: ['タスク管理', 'list-checks', tasks, bindTasks],
   weather: ['天気', 'cloud-sun', weather],
-  savings: ['我慢リスト', 'piggy-bank', savings, bindSavings],
-  feelings: ['気持ちの整理', 'book-heart', feelings, bindFeelings],
+  savings: ['我慢リスト', 'piggy-bank', savings],
+  feelings: ['気持ちの整理', 'book-heart', feelings],
   notes: ['メモ', 'folder', notes, bindNotes],
   editor: ['メモの編集', 'file-text', editor, bindEditor],
   settings: ['設定', 'settings', settings, bindSettings],
 }
 const nav = {
   home: 'ホーム',
-  schedule: '予定',
+  calendar: '予定',
   savings: '我慢',
   feelings: '気持ち',
   notes: 'メモ',
@@ -63,7 +51,16 @@ let previous = '',
 function draw() {
   const key = Object.hasOwn(pages, route()) ? route() : 'home'
   const [title, icon, render, bind] = pages[key]
-  const active = { calendar: 'schedule', editor: 'notes', tasks: 'home', weather: 'home' }[key] || key
+  const active =
+    {
+      icon: 'settings',
+      schedule: 'calendar',
+      genres: 'calendar',
+      editor: 'notes',
+      tasks: 'home',
+      weather: 'home',
+    }[key] || key
+  document.body.classList.toggle('dashboard', key === 'home')
   document.title = key === 'home' ? NAME : title + ' | ' + NAME
   $('header').innerHTML =
     `<div>${key === 'home' ? ib('menu', 'menu', 'メニュー') : ib('back', 'arrow-left', '戻る')}<h1>${esc(title)}</h1>${key === 'settings' ? ib('go', 'house', 'ホーム', 'home') : ib('go', 'settings', '設定', 'settings')}</div>`
@@ -81,7 +78,7 @@ function draw() {
 }
 function back() {
   if (history.state?.internal) return history.back()
-  go({ calendar: 'schedule', editor: 'notes' }[route()] || 'home')
+  go({ icon: 'settings', genres: 'calendar', editor: 'notes' }[route()] || 'home')
 }
 async function navigate() {
   if (editing()) {
@@ -95,13 +92,14 @@ async function navigate() {
     leaveEditor()
   }
   if (!history.state) history.replaceState({ internal: true }, '')
+  if (['calendar', 'schedule'].includes(route()) && previous !== '#genres') resetCalendar()
   previous = location.hash || '#home'
   close()
   draw()
   window.scrollTo(0, 0)
 }
 function menu() {
-  const ids = ['home', 'schedule', 'tasks', 'weather', 'savings', 'feelings', 'notes', 'settings']
+  const ids = ['home', 'calendar', 'tasks', 'weather', 'savings', 'feelings', 'notes', 'settings']
   sheet(
     NAME,
     `<div class="menu">${ids.map((key) => btn('go', key === 'home' ? 'ホーム' : pages[key][0], pages[key][1], key, 'item')).join('')}</div>`,
