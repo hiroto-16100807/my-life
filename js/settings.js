@@ -5,7 +5,7 @@ import { regionControls } from './weather.js'
 import { widgetGuide } from './widget.js'
 import { restore } from './backup.js'
 export const NAME = 'My Life',
-  VERSION = '1.2.0'
+  VERSION = '1.2.1'
 const media = matchMedia('(prefers-color-scheme: dark)')
 export function theme() {
   const s = data.settings.theme

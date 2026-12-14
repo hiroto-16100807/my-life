@@ -3,7 +3,7 @@ import { today, jst } from './dates.js'
 import { $, actions, btn, sheet, external, close, check } from './ui.js'
 import { colorFor } from './genres.js'
 import { agendaFor } from './agenda.js'
-import { installPanel, shortcutSteps } from '../widget/installer.js'
+import { installPanel } from '../widget/safari-setup.js'
 import { makeGlyphs } from '../widget/bitmap.js'
 import { preview } from '../widget/preview.js'
 
@@ -57,7 +57,7 @@ export function widgetData(state, d, theme = 'light') {
 export function widgetGuide() {
   return `<p class="copy">ホームの「今日の予定」を、日付と一緒に表示します。予定を変更したら、もう一度反映してください。</p>
  <div class="wrap">${btn('widgetSetup', '設定・更新', 'smartphone')}${btn('widgetPush', '今日の予定を反映', 'refresh-cw', '', 'primary')}</div>
- <small>タップで起動するには、My Life を開けるショートカット MyLifeOpen が必要です。</small>`
+ <small>タップするとSafariなどの標準ブラウザでホームが開きます。ショートカットの設定は不要です。</small>`
 }
 
 actions.widgetSetup = async () => {
@@ -69,10 +69,9 @@ actions.widgetSetup = async () => {
   <div id="widgetSource"></div>
   <h2>2　今日の予定を反映</h2>
   <p class="copy">この画面を閉じて「今日の予定を反映」を押します。横長の中サイズがおすすめです。</p>
-  <h2>3　タップで起動する設定</h2>
-  ${shortcutSteps}
+  <p class="copy">タップすると標準ブラウザでホームが開きます。Safariとホーム画面版で記録が分かれることがあります。入力や反映はいつものアイコンから行ってください。</p>
   <details><summary>初めて追加する場合</summary><p class="copy">${external('https://apps.apple.com/app/scriptable/id1405459188', 'Scriptable')} の「＋」からコードを貼り付け、名前を MyLife にします。ホーム画面を長押しして「編集」→「ウィジェットを追加」→「Scriptable」で横長サイズを追加します。ウィジェットを長押しして「ウィジェットを編集」→「Script」で MyLife を選びます。</p></details>
-  <small>更新のタイミングはiOSが決めます。MyLifeOpen という名前の別のショートカットがある場合は先に名前を変更してください。</small>
+  <small>更新のタイミングはiOSが決めます。表示が変わらないときは「ウィジェットを編集」→「Script」で MyLife を選び直してください。</small>
   ${btn('widgetClear', 'Scriptable側の予定を消去', 'trash-2', '', 'red')}`,
   )
   await installPanel($('#widgetSource'))

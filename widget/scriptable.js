@@ -106,7 +106,7 @@ export async function runWidget(fixedGlyphs) {
   widget.backgroundImage = dc.getImage()
   widget.setPadding(0, 0, 0, 0)
   widget.addSpacer()
-  widget.url = 'shortcuts://run-shortcut?name=MyLifeOpen'
+  widget.url = 'https://hiroto-16100807.github.io/my-life/'
   widget.refreshAfterDate = new Date(
     Math.min(Date.now() + 30 * 60000, Date.parse(day + 'T15:00:00Z') + 5000),
   )

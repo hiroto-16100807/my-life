@@ -1,9 +1,8 @@
-import { installPanel, shortcutSteps } from './installer.js'
+import { installPanel } from './safari-setup.js'
 import { preview } from './preview.js'
 import { makeGlyphs } from './bitmap.js'
 import { today } from '../js/dates.js'
 const d = today()
-document.querySelector('#shortcutGuide').innerHTML = shortcutSteps
 installPanel(document.querySelector('#widgetUpdate')).then(() => {
   // 更新手順ページの表示見本。利用者のデータベースには接続しない。
   preview(

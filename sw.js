@@ -1,4 +1,4 @@
-const VERSION = 'b7400406ee7d6d'
+const VERSION = '2038bd07f394d4'
 const ASSETS = [
   './apple-touch-icon.png',
   './css/planner.css',
@@ -38,11 +38,12 @@ const ASSETS = [
   './widget/bitmap.js',
   './widget/card.js',
   './widget/guide.css',
-  './widget/guide.js',
   './widget/index.html',
-  './widget/installer.js',
   './widget/preview.js',
-  './widget/runtime.js',
+  './widget/safari-guide.js',
+  './widget/safari-setup.js',
+  './widget/safari.html',
+  './widget/scriptable.js',
 ]
 const PREFIX = 'my-life-static-' + self.registration.scope + '-'
 const CACHE = PREFIX + VERSION

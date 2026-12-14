@@ -1,7 +1,7 @@
 import { agendaFor, occurs, routineDay } from '../js/agenda.js'
 import { paintAgenda } from './card.js'
 import { readGlyphs, makeGlyphs, labels } from './bitmap.js'
-import { runWidget } from './runtime.js'
+import { runWidget } from './scriptable.js'
 
 // ブラウザと Scriptable の両方で同じ判定・描画関数を使う。個人データはコードに入れない。
 export async function widgetSource() {
@@ -11,8 +11,8 @@ export async function widgetSource() {
     fixed = makeGlyphs([labels])
   } catch {}
   return [
-    '// My Life for Scriptable 1.2 • 保存名 MyLife',
-    '// タップ時にショートカット MyLifeOpen を実行します。',
+    '// My Life for Scriptable 1.2.1 • 保存名 MyLife',
+    '// タップで My Life のホームを標準ブラウザで開きます。',
     '// DotGothic16 • SIL Open Font License 1.1 • https://github.com/fontworks-fonts/DotGothic16',
     routineDay,
     occurs,
@@ -50,10 +50,3 @@ export async function installPanel(box) {
     }
   }
 }
-export const shortcutSteps = `
-  <ol class="steps">
-    <li>iPhoneの「ショートカット」で「＋」→「アプリを開く」を追加します。</li>
-    <li>青い「アプリ」を押して <b>My Life</b> を探します。候補にあれば選んでください。「URLを開く」は使いません。</li>
-    <li>名前を <b>MyLifeOpen</b> にして保存し、実行していつもの記録が開くことを確認します。</li>
-  </ol>
-  <p class="copy"><b>候補に出ない場合</b>　このiPhoneではウィジェットから直接起動できません。予定の表示は使えます。ショートカットを作成できない場合、タップするとショートカットが見つからない旨の表示が出ることがあります。</p>`
