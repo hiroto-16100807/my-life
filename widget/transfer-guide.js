@@ -1,4 +1,4 @@
-import { installPanel } from './safari-setup.js'
+import { installPanel } from './transfer-setup.js'
 import { preview } from './preview.js'
 import { makeGlyphs } from './bitmap.js'
 import { today } from '../js/dates.js'

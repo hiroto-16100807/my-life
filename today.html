@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#d3d3d8" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="My Life" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>My Life</title>
+    <link rel="manifest" href="./manifest.json?v=1.1.1" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/192.png?v=1.1.1" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+    <link rel="preload" href="./fonts/DotGothic16.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="stylesheet" href="./css/planner.css" />
+    <script type="module" src="./js/dashboard.js"></script>
+  </head>
+  <body>
+    <header></header>
+    <div id="alert" role="alert" hidden></div>
+    <main><p class="empty">読み込み中…</p></main>
+    <nav aria-label="メインメニュー"></nav>
+    <dialog aria-labelledby="sheetTitle"></dialog>
+    <div id="toast" role="status" hidden></div>
+    <noscript>JavaScript を有効にして開いてください。</noscript>
+  </body>
+</html>

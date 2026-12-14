@@ -1,3 +1,4 @@
+import { displayCache } from './receive-cache.js'
 import { save, snapshot, imageIDs, migrate } from './storage.js'
 import { dateOK, timeOK, jst, stamp } from './dates.js'
 import { within, imageOK } from './notes.js'
@@ -255,6 +256,7 @@ actions.wipe = () =>
     async (v) => {
       if (v.word !== '削除') throw Error('「削除」と入力してください。')
       stopWeather()
+      await displayCache(null)
       await save(() => {}, { replace: true })
       location.replace('./#home')
       location.reload()

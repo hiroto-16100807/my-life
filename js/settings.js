@@ -5,7 +5,7 @@ import { regionControls } from './weather.js'
 import { widgetGuide } from './widget.js'
 import { restore } from './backup.js'
 export const NAME = 'My Life',
-  VERSION = '1.2.1'
+  VERSION = '1.3.0'
 const media = matchMedia('(prefers-color-scheme: dark)')
 export function theme() {
   const s = data.settings.theme
@@ -62,7 +62,7 @@ export function settings() {
     ) +
     setting(
       'プライバシー',
-      `<p class="copy">個人の記録はこの端末に保存します。天気のために地域の座標を Open-Meteo に送信します。端末の地名検索で候補がないときだけ、検索語を同社の地名検索に送ります。ウィジェットを使う場合は、「今日の予定を反映」を押したときだけ、表示に必要な予定・タスク・日課の情報をこの端末のScriptableに渡します。アクセス解析は使いません。</p>
+      `<p class="copy">個人の記録はこの端末に保存します。天気のために地域の座標を Open-Meteo に送信します。端末の地名検索で候補がないときだけ、検索語を同社の地名検索に送ります。ウィジェットを使う場合は、「今日の予定を反映」を押したときだけ、表示に必要な予定・タスク・日課の情報をクリップボード経由でScriptableに渡します。Safariで受け取ると、表示用コピーをブラウザの別領域に保存します。アクセス解析は使いません。</p>
     <small>外部リンクは通信が必要です。移動先のプライバシーポリシーが適用されます。端末のロックで記録を保護してください。</small>
     <p>天気　${external('https://open-meteo.com/', 'Open-Meteo')}<br>地名　${external('https://www.geonames.org/', 'GeoNames')}（加工）<br>${external('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}　・　アイコン　${external('https://lucide.dev/', 'Lucide')}</p>`,
       'shield-check',

@@ -1,7 +1,8 @@
 import { agendaFor, occurs, routineDay } from '../js/agenda.js'
 import { paintAgenda } from './card.js'
 import { readGlyphs, makeGlyphs, labels } from './bitmap.js'
-import { runWidget } from './scriptable.js'
+import { runWidget } from './transfer-runtime.js'
+import { readTransfer } from './transfer-data.js'
 
 // ブラウザと Scriptable の両方で同じ判定・描画関数を使う。個人データはコードに入れない。
 export async function widgetSource() {
@@ -11,14 +12,15 @@ export async function widgetSource() {
     fixed = makeGlyphs([labels])
   } catch {}
   return [
-    '// My Life for Scriptable 1.2.1 • 保存名 MyLife',
-    '// タップで My Life のホームを標準ブラウザで開きます。',
+    '// My Life for Scriptable 1.3.0 • 保存名 MyLife',
+    '// lifestyle でコピーした予定を表示し、タップすると Safari に渡した予定が開きます。',
     '// DotGothic16 • SIL Open Font License 1.1 • https://github.com/fontworks-fonts/DotGothic16',
     routineDay,
     occurs,
     agendaFor,
     readGlyphs,
     paintAgenda,
+    readTransfer,
     runWidget,
     'await runWidget(' + JSON.stringify(fixed) + ')',
   ].join('\n\n')
