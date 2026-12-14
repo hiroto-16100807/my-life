@@ -1,5 +1,6 @@
-const VERSION = 'cb183b1038a4ad'
+const VERSION = '993e3a6cbdd671'
 const ASSETS = [
+  './apple-touch-icon.png',
   './css/planner.css',
   './css/style.css',
   './fonts/DotGothic16.woff2',
@@ -74,7 +75,7 @@ self.addEventListener('fetch', (e) => {
       : url.href
   if (!urls.has(key)) return
   // ホーム画面用画像の差し替えは次のオンラインアクセスで反映する。
-  if (key === new URL('./icons/180.png', self.registration.scope).href) {
+  if (key === new URL('./apple-touch-icon.png', self.registration.scope).href) {
     e.respondWith(
       (async () => {
         const cache = await caches.open(CACHE)

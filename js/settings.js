@@ -5,7 +5,7 @@ import { regionControls } from './weather.js'
 import { widgetGuide } from './widget.js'
 import { restore } from './backup.js'
 export const NAME = 'My Life',
-  VERSION = '1.1.0'
+  VERSION = '1.1.1'
 const media = matchMedia('(prefers-color-scheme: dark)')
 export function theme() {
   const s = data.settings.theme
@@ -57,7 +57,7 @@ export function settings() {
     ) +
     setting(
       'ホーム画面に追加',
-      `<p class="copy">iPhone の Safari で開き、共有ボタンから「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして「追加」をタップしてください。</p><small>Safari とホーム画面で保存領域が分かれる場合があります。移行にはバックアップをお使いください。</small><div class="stack">${btn('go', '写真からアイコンを準備', 'image', 'icon')}</div>`,
+      `<p class="copy">iPhone の Safari で開き、共有ボタンから「ホーム画面に追加」を選びます。「Webアプリとして開く」があればオンにして「追加」をタップしてください。</p><small>Safari とホーム画面で保存領域が分かれる場合があります。移行にはバックアップをお使いください。</small><div class="stack">${btn('go', 'ホーム画面のアイコンを確認', 'image', 'icon')}</div>`,
       'smartphone',
     ) +
     setting(
