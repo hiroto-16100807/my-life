@@ -1,4 +1,5 @@
 import { calendarStatus } from './google.js'
+import { googleDraft, draftScope, exportable } from './google-draft.js'
 import { data, save, put, remove, uid } from './storage.js'
 import { today, add, label } from './dates.js'
 import {
@@ -19,6 +20,7 @@ import {
   confirmAction,
   redraw,
   go,
+  toast,
 } from './ui.js'
 import { agendaFor, occurs } from './agenda.js'
 import { scheduled } from './tasks.js'
@@ -45,7 +47,45 @@ export function dateCard() {
   const d = today()
   return dayCard(items(d), d)
 }
-function eventRows(d) {
+function draftKey(e, day) {
+  return draftScope(e) === 'instance' ? day : 'all'
+}
+function launchDraft(e, day) {
+  if (!navigator.onLine) {
+    toast('予定は端末にあります。接続後に「Googleに追加」を押してください。')
+    return
+  }
+  const key = draftKey(e, day)
+  if (
+    e.googleDraftFor === key &&
+    !window.confirm(
+      '前にこの予定の追加画面を開きました。Google で保存済みの場合は重複します。もう一度開きますか？',
+    )
+  )
+    return
+  const link = document.createElement('a')
+  link.href = googleDraft(e, day)
+  link.target = '_blank'
+  link.rel = 'noopener noreferrer'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  // Google で保存したかは取得できない。「開いた」履歴だけを重複警告用に残す。
+  if (e.googleDraftFor !== key) {
+    save((s) => {
+      const current = s.events.find((x) => x.id === e.id)
+      if (current) current.googleDraftFor = key
+    }).catch(() => toast('追加画面の履歴を記録できませんでした。重複にご注意ください。'))
+  }
+  toast('Google 側で「保存」を押すと追加されます。')
+}
+actions.googleDraft = (value) => {
+  const [id, day] = value.split('/')
+  const event = exportable(data).find((e) => e.id === id)
+  if (!event || !occurs(event, day)) return redraw()
+  launchDraft(event, day)
+}
+function eventRows(d, choices) {
   return (
     items(d)
       .map((row) => {
@@ -62,18 +102,21 @@ function eventRows(d) {
             (x.date && x.date < d && type === 'task' ? x.date + ' ' : '') +
             (x.time ? x.time + 'まで' : type === 'task' ? (x.date ? '当日まで' : '期限なし') : '時刻なし') +
             (done ? '　完了' : '')
-        return `<button class="item ${done ? 'checked' : ''}" data-a="${action}" data-v="${value}">${mark(row)}
+        const item = `<button class="item ${done ? 'checked' : ''}" data-a="${action}" data-v="${value}">${mark(row)}
      <span class="grow"><strong>${esc(x.title || '（タイトルなし）')}</strong> ${isEvent && x.repeat !== 'none' ? ic('repeat-2', 14, 'muted') : ''}
      <small>${esc(detail)}</small>${x.memo ? `<span class="cut muted">${esc(x.memo)}</span>` : ''}</span>${ic('pencil', 16, 'muted')}</button>`
+        if (!isEvent || !choices?.has(x.id)) return item
+        const range = { single: '', series: '\n（全回）', instance: '\n（この回のみ）' }[draftScope(x)]
+        return `<div class="draftRow">${item}${btn('googleDraft', 'Googleに追加' + range, 'external-link', value, 'soft draftLink')}</div>`
       })
       .join('') || empty('予定はありません')
   )
 }
-function group(d, title) {
+function group(d, title, choices) {
   const full = d.slice(0, 4) === today().slice(0, 4) ? label(d) : d.slice(0, 4) + '年' + label(d)
   return card(
     title ? `${title} <small>${full}</small>` : full,
-    eventRows(d),
+    eventRows(d, choices),
     btn('addEvent', '予定を追加', 'plus', d, 'primary'),
     'agendaGroup',
   )
@@ -116,10 +159,11 @@ function upcoming(from) {
 }
 export function calendar() {
   const d = selected || today()
+  const choices = new Set(exportable(data).map((e) => e.id))
   return (
     monthGrid(d, items) +
-    group(d, d === today() ? '今日' : d === add(today(), 1) ? '明日' : '') +
-    group(add(d, 1), d === today() ? '明日' : '翌日') +
+    group(d, d === today() ? '今日' : d === add(today(), 1) ? '明日' : '', choices) +
+    group(add(d, 1), d === today() ? '明日' : '翌日', choices) +
     card('今後の予定', upcoming(add(d, 2))) +
     calendarStatus()
   )
@@ -179,7 +223,9 @@ function edit(d, e = {}) {
       (owner(data, e.id) || (data.google?.enabled && !e.id)
         ? '<small>この予定のメモは Google の説明欄に同期されます。</small>'
         : ''),
-    async (v) => {
+    async (v, _fd, f, submitter) => {
+      const toGoogle = !e.id && submitter?.id === 'saveAndGoogle'
+      let saved
       const all = !!v.all,
         only = v.scope === 'one',
         split = recurring && v.scope === 'future' && d !== e.date,
@@ -225,13 +271,24 @@ function edit(d, e = {}) {
         })
         if (only) recordException(s, e.id, d, s.events.at(-1), uid())
         if (split) recordSplit(s, e.id, s.events.at(-1))
+        if (toGoogle && !s.google?.key) saved = s.events.at(-1)
       })
       selected = v.date === today() ? undefined : v.date
       redraw()
+      if (saved && f.isConnected) launchDraft(saved, saved.date)
     },
     {
       setup(f) {
         bindGenres(f)
+        if (!e.id && !data.google?.key) {
+          f.insertAdjacentHTML(
+            'beforeend',
+            `<div class="draftSave">
+            <button id="saveAndGoogle" class="wide soft">${ic('external-link', 16)}保存してGoogleを開く</button>
+            <small>予定名・日時・場所・繰り返しを渡します。Google で「保存」を押すと追加されます。以後の変更は別々です。</small>
+          </div>`,
+          )
+        }
         const el = f.elements
         let lastScope = el.scope?.value
         function sync() {

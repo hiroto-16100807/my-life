@@ -1,4 +1,4 @@
-const VERSION = 'bf5cc0604a9ffa'
+const VERSION = 'db9cd8fee6c346'
 const ASSETS = [
   './apple-touch-icon.png',
   './css/planner.css',
@@ -25,6 +25,7 @@ const ASSETS = [
   './js/feelings.js',
   './js/genres.js',
   './js/google-api.js',
+  './js/google-draft.js',
   './js/google-events.js',
   './js/google-state.js',
   './js/google-sync.js',

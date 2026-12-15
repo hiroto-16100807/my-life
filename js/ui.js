@@ -97,7 +97,7 @@ export function form(title, body, submit, { button = '保存', danger = false, d
     if (b.disabled) return
     b.disabled = true
     try {
-      if ((await submit(values, fd, f)) === false) return
+      if ((await submit(values, fd, f, event.submitter)) === false) return
       if (f.isConnected) close()
     } catch (e) {
       if (f.isConnected) fail(errorText(e))

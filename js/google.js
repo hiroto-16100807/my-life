@@ -17,6 +17,7 @@ import {
   select,
 } from './ui.js'
 import { activeBook, chooseBook, unlinked } from './google-state.js'
+import { exportable, calendarFile } from './google-draft.js'
 import {
   loadGoogle,
   authorize,
@@ -98,7 +99,7 @@ function controls() {
     has = !!g.sub,
     sign = !!session(g),
     b = activeBook(data)
-  return `<div class="stack">
+  const advanced = `<div class="stack">
   ${
     has
       ? `<div><small>連携中のアカウント</small><p class="copy">${esc(g.email)}</p></div>
@@ -115,6 +116,33 @@ function controls() {
   ${has ? btn('googleDisconnect', 'Google 連携を解除', '', '', 'red') : ''}
   <small>有効な認証がある間、起動・再表示時や予定の変更後に同期します。公式ウィジェットには Google カレンダーアプリを使います。</small>
   ${setup}</div>`
+  if (has) return advanced
+  const count = exportable(data).length
+  return `<div class="stack">
+  <strong>設定なしで追加できます</strong>
+  <p class="copy">予定を入力して「保存してGoogleを開く」→ Google で「保存」。登録済みの予定は、日付を選んで予定の横の「Googleに追加」を押します。</p>
+  ${btn('go', '予定を開く', 'calendar-days', 'calendar', 'soft wide')}
+  <small>変更や削除は別々です。タスク・日課・メモは渡しません。</small>
+  <a href="./google.html#widget" target="_blank" rel="noopener noreferrer">公式ウィジェットの追加方法</a>
+  ${
+    count
+      ? `<details class="draftOptions"><summary>まとめて移す（パソコン用）</summary>
+  <div class="stack"><p class="copy">全期間の通常予定 ${count} 件の予定名・日時・場所・繰り返しをファイルに保存します。Google で保存済みの予定と重複しないようご注意ください。</p>
+  ${btn('calendarFile', '予定を書き出す（.ics）', 'download', '', 'soft wide')}
+  <small>パソコンの Google カレンダーで「設定」→「インポート / エクスポート」からファイルと追加先を選び「インポート」。ファイルには個人情報が含まれます。</small></div></details>`
+      : ''
+  }
+  <details class="draftOptions" ${g.client || failed ? 'open' : ''}><summary>双方向同期の設定（任意）</summary>${advanced}</details></div>`
+}
+actions.calendarFile = () => {
+  const file = new Blob([calendarFile(data)], { type: 'text/calendar;charset=utf-8' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = 'My-Life.ics'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 }
 export function googlePanel() {
   return `<div id="googlePanel">${controls()}</div>`
@@ -306,7 +334,9 @@ actions.googleChoose = async () => {
 }
 function choose(choices) {
   const g = settings(),
-    free = unlinked(data).length
+    candidates = unlinked(data),
+    free = candidates.length,
+    manual = candidates.some((e) => e.googleDraftFor)
   if (!choices.length) throw Error('書き込み可能なカレンダーがありません。')
   const options = choices.map((c, i) => [i, c.name + (c.primary ? '（メイン）' : '')])
   const current = choices.findIndex((c) => g.id === c.id)
@@ -315,7 +345,8 @@ function choose(choices) {
     `
     ${select('Google カレンダー', 'calendar', Math.max(0, current), options)}
     <p id="calendarAccount" class="copy"></p>
-    ${free ? check('未連携の通常予定 ' + free + ' 件も Google に送る', 'include', !g.books.length) : ''}
+    ${free ? check('未連携の通常予定 ' + free + ' 件も Google に送る', 'include', !g.books.length && !manual) : ''}
+    ${manual ? '<small>「Googleに追加」を使った予定があります。Google に保存済みの場合、ここで送ると重複することがあります。</small>' : ''}
     <p class="copy">選んだカレンダーの通常予定を取り込みます。今後追加する予定のタイトル、日時、説明（予定のメモ）、場所、繰り返しを送ります。共有先の閲覧者にも見える場合があります。</p>
     <small>他のカレンダーの予定は移動・削除しません。以前の同期先に戻すと、その間の編集・削除も反映します。</small>`,
     async (v) => {
