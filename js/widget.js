@@ -1,8 +1,8 @@
 import { data, save, uid } from './storage.js'
-import { today, jst } from './dates.js'
+import { today, jst, add } from './dates.js'
 import { $, actions, btn, sheet, external, check, esc } from './ui.js'
 import { colorFor } from './genres.js'
-import { agendaFor } from './agenda.js'
+import { agendaFor, occurs } from './agenda.js'
 import { installPanel } from '../widget/transfer-setup.js'
 import { makeGlyphs } from '../widget/bitmap.js'
 import { readTransfer } from '../widget/transfer-data.js'
@@ -18,14 +18,24 @@ export function widgetData(state, d, theme = 'light') {
     glyphs: '',
     events: state.events
       .filter((e) => e.date >= d || (e.repeat !== 'none' && (!e.until || e.until >= d)))
-      .map((e) => ({
-        ...base(e),
-        start: e.start,
-        color: colorFor(e.color),
-        repeat: e.repeat,
-        until: e.until,
-        skip: e.skip.filter((s) => s >= d),
-      })),
+      .flatMap((e) => {
+        const event = {
+          ...base(e),
+          start: e.start,
+          color: colorFor(e.color),
+          repeat: e.repeat,
+          until: e.until,
+          skip: e.skip.filter((s) => s >= d),
+        }
+        // 旧ウィジェットの形式にない Google の詳細規則は、次の 1 年分を日付に展開する。
+        if (!e.rules?.length) return event
+        const dates = []
+        for (let n = 0; n <= 365; n++) {
+          const date = add(d, n)
+          if (occurs(e, date)) dates.push({ ...event, date, repeat: 'none', until: '', skip: [] })
+        }
+        return dates
+      }),
     tasks: state.tasks
       .filter((t) => !t.completed || t.date >= d || jst(t.completed).startsWith(d))
       .map((t) => ({

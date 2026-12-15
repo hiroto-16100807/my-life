@@ -16,7 +16,7 @@ export function dayCard(rows, d) {
             .slice(0, 4)
             .map(
               (row) =>
-                `<span class="eventmini ${row.done ? 'checked' : ''}">${mark(row)}<time>${row.caption}</time><span class="cut">${esc(row.x.title)}</span></span>`,
+                `<span class="eventmini ${row.done ? 'checked' : ''}">${mark(row)}<time>${row.caption}</time><span class="cut">${esc(row.x.title || '（タイトルなし）')}</span></span>`,
             )
             .join('')
         : '<span class="muted">今日の予定はありません</span>'
@@ -32,7 +32,7 @@ function monthCell(date, first, d, items, action) {
     .map((row) => {
       const c = colorFor(row.color)
       const prefix = row.type === 'routine' ? '↻ ' : row.type === 'task' ? (row.done ? '✓ ' : '▫ ') : ''
-      return `<span class="strip ${row.done ? 'finished' : ''}" style="background:${c};color:${ink(c)}">${prefix}${esc(row.x.title)}</span>`
+      return `<span class="strip ${row.done ? 'finished' : ''}" style="background:${c};color:${ink(c)}">${prefix}${esc(row.x.title || '（タイトルなし）')}</span>`
     })
     .join('')
   return `<button data-a="${action}" data-v="${date}" aria-label="${date}　${rows.length}件" aria-pressed="${date === d}" class="daycell ${same ? '' : 'outside'} ${current ? 'istoday' : ''}">

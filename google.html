@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#d3d3d8" />
+    <title>Googleカレンダー連携の手順 | My Life</title>
+    <link rel="icon" href="./icons/192.png" />
+    <link rel="stylesheet" href="./css/style.css" />
+    <style>
+      :root {
+        --width: 680px;
+      }
+      main {
+        padding-top: calc(22px + var(--top));
+        padding-bottom: calc(32px + var(--bottom));
+      }
+      h1 {
+        font-size: 21px;
+        text-align: left;
+      }
+      h2 {
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      main .card {
+        line-height: 1.8;
+      }
+      .card ol,
+      .card ul {
+        padding-left: 1.55em;
+      }
+      li + li,
+      main p,
+      details {
+        margin-top: 10px;
+      }
+      main .card :first-child {
+        margin-top: 0;
+      }
+      code {
+        font:
+          0.92em ui-monospace,
+          monospace;
+        word-break: break-all;
+      }
+      pre {
+        font-size: 15px;
+        background: var(--field);
+        border-radius: 12px;
+        padding: 12px;
+        white-space: pre-wrap;
+        user-select: all;
+      }
+      summary {
+        cursor: pointer;
+      }
+      main a {
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #212126;
+          --fg: #f3f3f5;
+          --panel: #303037;
+          --field: #3b3c44;
+          --blue: #bfdbfc;
+          --muted: #c4c4d2;
+          --soft: #46464e;
+          --line: #585864;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Googleカレンダー連携</h1>
+      <p>
+        最初に Google
+        側の設定を一度行います。パソコンでも設定できます。普段の入力は、今までの予定があるホーム画面の
+        <b>lifestyle</b> をお使いください。
+      </p>
+      <section class="card">
+        <h2>1　最初にバックアップ</h2>
+        <p>
+          lifestyle
+          の「設定」から「バックアップを作成」→「ファイルをダウンロード」。ファイルアプリに保存されていることを確認します。ホーム画面のアイコンは削除しないでください。
+        </p>
+        <p>
+          予定のメモは Google
+          の説明欄に入ります。非公開の予定には自分だけが使うカレンダーを選びましょう。やること、日課、メモファイル、我慢リスト、気持ちの記録は送りません。
+        </p>
+      </section>
+      <section class="card">
+        <h2>2　Google でプロジェクトを作る</h2>
+        <ol>
+          <li>
+            <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer"
+              >Google Cloud Console</a
+            >
+            に、利用したいアカウントでログインします。プロジェクト名を
+            <b>My Life</b> にして「作成」。画面上部で作成したプロジェクトを選択します。
+          </li>
+          <li>
+            「API とサービス」→「ライブラリ」→
+            <a
+              href="https://console.cloud.google.com/apis/library/calendar-json.googleapis.com"
+              target="_blank"
+              rel="noreferrer"
+              >Google Calendar API</a
+            >
+            を開き「有効にする」を押します。
+          </li>
+          <li>
+            「Google Auth Platform」→「ブランディング」（または「OAuth 同意画面」→「開始」）で、アプリ名 My
+            Life、サポート用メール、連絡先に自分のメールアドレスを設定し保存します。
+          </li>
+          <li>
+            「対象」は個人用 Gmail
+            なら「外部」を選択。「テスト中」のまま「テストユーザーを追加」で、連携に使う自分の Gmail
+            アドレスを追加して保存します。
+          </li>
+          <li>
+            「データアクセス」→「スコープを追加または削除」で下記の権限を確認して保存します。メールアドレスと本人識別、予定の読み書き、カレンダー一覧の読み取りに使います。
+          </li>
+        </ol>
+        <pre><code>openid
+https://www.googleapis.com/auth/userinfo.email
+https://www.googleapis.com/auth/calendar.events
+https://www.googleapis.com/auth/calendar.calendarlist.readonly</code></pre>
+        <small
+          >Google の予定の権限は複数のカレンダーに及びます。My Life は選択した 1
+          件に限定して予定を読み書きします。</small
+        >
+      </section>
+      <section class="card">
+        <h2>3　ウェブ用の ID を発行</h2>
+        <ol>
+          <li>
+            「Google Auth Platform」→「クライアント」→「クライアントを作成」。種類は「ウェブ
+            アプリケーション」、名前は My Life とします。
+          </li>
+          <li>
+            「承認済みの JavaScript 生成元」→「URI を追加」に次の 1 行を貼り付けます。<b
+              >末尾に / や /my-life/ を付けない</b
+            >でください。
+          </li>
+        </ol>
+        <pre><code>https://hiroto-16100807.github.io</code></pre>
+        <p>
+          リダイレクト URI は空欄で構いません。「作成」後に
+          <code>.apps.googleusercontent.com</code> で終わる<b>クライアント ID</b>
+          だけをコピーします。シークレットは使用しません。チャットや GitHub に認証情報を貼らないでください。
+        </p>
+      </section>
+      <section class="card">
+        <h2>4　lifestyle に ID を入れる</h2>
+        <ol>
+          <li>
+            いつものアイコンから「設定」→一番下の「更新を確認」→「更新する」。バージョン 1.4.0
+            以降を確認します。GitHub Pages のファイルは変更不要です。
+          </li>
+          <li>
+            「設定」→「Googleカレンダー連携」→「クライアント ID を設定」に先ほどの ID
+            を貼り付けて保存します。
+          </li>
+          <li>
+            「Google
+            アカウントと連携」を押してテストユーザーでログイン。自分で作成したプロジェクトであることと権限を確認して許可します。Google
+            の画面が開かない場合は、サイトのポップアップ設定を確認して再試行してください。
+          </li>
+          <li>
+            書き込み可能なカレンダーを 1
+            つ選択します。今ある予定も送りたい場合は「未連携の通常予定」にチェックします。初めはテスト用のカレンダーを選びチェックを外すと、既存の予定を送らずに試せます。
+          </li>
+          <li>
+            「このカレンダーと同期」を押し「同期完了」を確認します。後で未連携分を送りたいときは「同期先を変更」で同じカレンダーを選び直せます。
+          </li>
+        </ol>
+        <p>
+          別の同期先に切り替えても、元の予定と対応関係は残ります。再度選び直すと停止中の編集や削除も反映されます。競合があれば「競合を確認する」で残す内容を選んでください。
+        </p>
+      </section>
+      <section class="card" id="widget">
+        <h2>5　iPhone に公式ウィジェットを追加</h2>
+        <ol>
+          <li>
+            <a href="https://apps.apple.com/jp/app/id909319292" target="_blank" rel="noreferrer"
+              >Google カレンダー公式アプリ</a
+            >をインストールし、同じアカウントで一度開きます。
+          </li>
+          <li>
+            左上の「☰」を開き、対象のアカウントの下で、同期先のカレンダーだけにチェックを入れます。「タスク」「ToDo
+            リスト」「誕生日」「祝日」や他のカレンダーは、表示されていれば外します。予定を追加するときも保存先を確認します。
+          </li>
+          <li>
+            iPhone のホーム画面の空白を長押し→「編集」→「ウィジェットを追加」（または「＋」）→「Google
+            カレンダー」。予定一覧が見えるサイズを選んで追加し「完了」。Apple の「カレンダー」とは別です。
+          </li>
+          <li>
+            ウィジェットを長押しして「ウィジェットを編集」があり、カレンダーやアカウントを指定できる場合は、同じ同期先だけを選びます。該当項目がない場合は公式アプリ側の表示設定を確認します。
+          </li>
+          <li>
+            ウィジェットの予定部分をタップして公式アプリが開くことを確認します。タスクなどが残る場合、公式アプリや
+            iOS の仕様によっては完全に非表示にできません。更新時刻も iOS 側が決めます。
+          </li>
+        </ol>
+        <p>
+          公式ウィジェットで問題なければ、古い Scriptable
+          のウィジェットは長押しして「ウィジェットを削除」で外せます。My Life の予定と Google
+          連携は残ります。Scriptable
+          アプリごと消すと他のスクリプトにも影響します。ほかに使っていないことを確認し、必要なスクリプトを保存してから判断してください。
+        </p>
+      </section>
+      <section class="card">
+        <h2>6　テスト用の予定で確認</h2>
+        <ol>
+          <li>
+            lifestyle で今日の通常予定を 1 件追加し、Google と公式ウィジェットで確認します。同期を 2
+            回押しても 1 件のままか確認します。
+          </li>
+          <li>
+            公式ウィジェットから Google を開いてその予定の時刻と場所を変更し、別の予定を 1
+            件追加します。lifestyle に戻り両方を確認します。
+          </li>
+          <li>
+            lifestyle から後者を編集し、Google
+            で確認します。片方ずつ別々のアプリでテスト予定を削除し、反対側で消えたか確認します。参加者のいない予定を使ってください。
+          </li>
+          <li>
+            終日・毎週の予定を追加し、「この日だけ」の変更が他の週に影響しないか確認します。時刻付きタスクと日課も追加し、Google
+            に出ないことを確認します。
+          </li>
+          <li>
+            機内モードでテスト予定を作成してから通信を戻し、1 件だけ同期されるか確認します。同期 OFF
+            中に双方で同じ予定を編集し、ON で競合の選択肢が出るか確認できます。
+          </li>
+        </ol>
+      </section>
+      <section class="card">
+        <h2>同期が止まったとき</h2>
+        <p>
+          「Google
+          を再認証」が出たら同じアカウントを選択します。認証は短時間で切れます。アプリを閉じている間の常時同期は行いません。インターネットに戻り、認証が有効なら自動で再開します。
+        </p>
+        <p>
+          <code>origin_mismatch</code> の場合は手順 3 の生成元、アクセス拒否はテストユーザー、API
+          の有効化、権限を再確認します。設定反映に時間がかかることがあります。組織のアカウントは管理者の制限がある場合があります。
+        </p>
+        <p>
+          連携解除では予定を消しません。認証期限切れなどで Google 側にも権限が残った場合は
+          <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer"
+            >Google アカウントの接続管理</a
+          >
+          から解除できます。
+        </p>
+      </section>
+      <small
+        >この説明を Safari で開いた場合も、連携操作は元の予定がある lifestyle
+        に戻って行ってください。</small
+      >
+    </main>
+  </body>
+</html>

@@ -1,4 +1,5 @@
-import { data, save, put, remove } from './storage.js'
+import { calendarStatus } from './google.js'
+import { data, save, put, remove, uid } from './storage.js'
 import { today, add, label } from './dates.js'
 import {
   $,
@@ -22,6 +23,8 @@ import {
 import { agendaFor, occurs } from './agenda.js'
 import { scheduled } from './tasks.js'
 import { bindGenres, genreField, eventGenre } from './genres.js'
+import { owner, recordException, recordSplit } from './google-state.js'
+import { cutRules, futureRules } from './google-events.js'
 import { mark, dayCard, monthGrid } from './agenda-layout.js'
 
 const repeats = [
@@ -49,16 +52,18 @@ function eventRows(d) {
         const { x, type, done } = row,
           isEvent = type === 'event'
         const action = isEvent ? 'editEvent' : type === 'task' ? 'taskEdit' : 'routineEdit'
-        const value = isEvent ? x.id + '/' + d : x.id
+        const value = isEvent ? x.id + '/' + row.original : x.id
         const detail = isEvent
-          ? (x.start ? x.start + (x.end ? ' 〜 ' + x.end : '') : '終日') + '　' + x.cat
+          ? (x.start ? x.start + (x.end ? ' 〜 ' + x.end : '') : '終日') +
+            '　' +
+            [x.cat, x.location].filter(Boolean).join('　')
           : (type === 'task' ? 'タスク' : 'ルーティン') +
             '　' +
             (x.date && x.date < d && type === 'task' ? x.date + ' ' : '') +
             (x.time ? x.time + 'まで' : type === 'task' ? (x.date ? '当日まで' : '期限なし') : '時刻なし') +
             (done ? '　完了' : '')
         return `<button class="item ${done ? 'checked' : ''}" data-a="${action}" data-v="${value}">${mark(row)}
-     <span class="grow"><strong>${esc(x.title)}</strong> ${isEvent && x.repeat !== 'none' ? ic('repeat-2', 14, 'muted') : ''}
+     <span class="grow"><strong>${esc(x.title || '（タイトルなし）')}</strong> ${isEvent && x.repeat !== 'none' ? ic('repeat-2', 14, 'muted') : ''}
      <small>${esc(detail)}</small>${x.memo ? `<span class="cut muted">${esc(x.memo)}</span>` : ''}</span>${ic('pencil', 16, 'muted')}</button>`
       })
       .join('') || empty('予定はありません')
@@ -115,21 +120,39 @@ export function calendar() {
     monthGrid(d, items) +
     group(d, d === today() ? '今日' : d === add(today(), 1) ? '明日' : '') +
     group(add(d, 1), d === today() ? '明日' : '翌日') +
-    card('今後の予定', upcoming(add(d, 2)))
+    card('今後の予定', upcoming(add(d, 2))) +
+    calendarStatus()
   )
 }
 
 function truncate(s, orig, d, only) {
-  if (only) s.events.find((x) => x.id === orig.id).skip.push(d)
-  else if (d === orig.date) remove(s, 'events', orig.id)
-  else s.events.find((x) => x.id === orig.id).until = add(d, -1)
+  const series = s.events.find((x) => x.id === orig.id)
+  if (only) {
+    if (!series.skip.includes(d)) series.skip.push(d)
+    series.updated = Date.now()
+    return
+  }
+  const b = owner(s, orig.id)
+  if (b) {
+    const affected = b.links.filter((l) => l.parent === orig.id && l.original >= d)
+    for (const child of affected) remove(s, 'events', child.local)
+    b.links = b.links.filter((l) => !affected.includes(l))
+  }
+  if (d === orig.date) remove(s, 'events', orig.id)
+  else {
+    series.until = add(d, -1)
+    series.rules = cutRules(orig, series.until)
+    series.updated = Date.now()
+  }
 }
 function edit(d, e = {}) {
   const recurring = e.id && e.repeat !== 'none'
+  const exception = e.id && owner(data, e.id)?.links.some((l) => l.local === e.id && l.parent)
   const scope = recurring
     ? select('編集・削除する範囲', 'scope', 'one', [
         ['one', 'この日だけ'],
         ['future', 'この日以降すべて'],
+        ['series', 'シリーズ全体'],
       ])
     : ''
   form(
@@ -139,23 +162,54 @@ function edit(d, e = {}) {
       scope +
       field('日付', 'date', d, 'date', 'required') +
       check('終日', 'all', e.all) +
+      field('終了日（同日なら省略）', 'endDate', e.span ? add(d, e.span) : '', 'date') +
       `<div id="times">${both(field('開始時刻', 'start', e.start ?? '09:00', 'time', 'required'), field('終了時刻', 'end', e.end, 'time'))}</div>` +
-      select('繰り返し', 'repeat', e.repeat || 'none', repeats) +
+      select(
+        '繰り返し',
+        'repeat',
+        e.repeat || 'none',
+        e.repeat === 'custom' ? [...repeats, ['custom', 'Google の繰り返し']] : repeats,
+      ) +
       `<div id="until">${field('繰り返し終了日（任意）', 'until', e.until, 'date')}</div>` +
-      area('メモ（任意）', e.memo),
+      (e.rules?.length
+        ? '<small>Google の詳細な繰り返しを保持しています。繰り返しの種類を変更すると新しい規則に切り替わります。</small>'
+        : '') +
+      field('場所（任意）', 'location', e.location) +
+      area('メモ（任意）', e.memo) +
+      (owner(data, e.id) || (data.google?.enabled && !e.id)
+        ? '<small>この予定のメモは Google の説明欄に同期されます。</small>'
+        : ''),
     async (v) => {
       const all = !!v.all,
-        only = v.scope === 'one'
-      if (!all && v.end && v.end <= v.start) throw Error('終了時刻は開始時刻より後にしてください。')
-      const repeat = only ? 'none' : v.repeat,
+        only = v.scope === 'one',
+        split = recurring && v.scope === 'future' && d !== e.date,
+        span = v.endDate ? (Date.parse(v.endDate) - Date.parse(v.date)) / 86400000 : 0
+      if (span < 0 || (span && !all && !v.end)) throw Error('終了日と終了時刻を確認してください。')
+      if (!all && !span && v.end && v.end <= v.start)
+        throw Error('終了時刻は開始時刻より後にしてください。')
+      const repeat = only || exception ? 'none' : v.repeat,
         until = repeat === 'none' ? '' : v.until
       if (until && until < v.date) throw Error('繰り返し終了日をご確認ください。')
       const genre = eventGenre(v)
       await save((s) => {
         if (genre.create) s.genres.push(genre.create)
-        if (recurring) truncate(s, e, d, only)
+        if (e.id && s.events.find((x) => x.id === e.id)?.updated !== e.updated)
+          throw Error('この予定は他で更新されました。開き直してください。')
+        if (only || split) truncate(s, e, d, only)
+        const keepRules = !only && e.rules?.length && repeat === e.repeat
         put(s, 'events', {
-          id: recurring ? undefined : e.id,
+          id: only || split ? undefined : e.id,
+          span,
+          location: v.location,
+          rules: keepRules
+            ? until === e.until
+              ? split
+                ? futureRules(e, d)
+                : e.rules
+              : until
+                ? cutRules({ ...e, all }, until)
+                : e.rules.map((r) => r.replace(/;UNTIL=[^;]+/g, ''))
+            : [],
           title: v.title,
           cat: genre.cat,
           genreId: genre.genreId,
@@ -167,8 +221,10 @@ function edit(d, e = {}) {
           end: all ? '' : v.end,
           repeat,
           until,
-          skip: recurring && !only ? e.skip.filter((x) => x >= d) : [],
+          skip: recurring && !only ? e.skip.filter((x) => !split || x >= d) : [],
         })
+        if (only) recordException(s, e.id, d, s.events.at(-1), uid())
+        if (split) recordSplit(s, e.id, s.events.at(-1))
       })
       selected = v.date === today() ? undefined : v.date
       redraw()
@@ -177,10 +233,16 @@ function edit(d, e = {}) {
       setup(f) {
         bindGenres(f)
         const el = f.elements
+        let lastScope = el.scope?.value
         function sync() {
+          if (lastScope !== el.scope?.value) {
+            lastScope = el.scope.value
+            el.date.value = lastScope === 'series' ? e.date : d
+            el.endDate.value = e.span ? add(el.date.value, e.span) : ''
+          }
           $('#times', f).hidden = el.all.checked
           el.start.disabled = el.end.disabled = el.all.checked
-          el.repeat.disabled = el.scope?.value === 'one'
+          el.repeat.disabled = !!exception || el.scope?.value === 'one'
           $('#until', f).hidden = el.until.disabled = el.repeat.disabled || el.repeat.value === 'none'
         }
         f.onchange = sync
@@ -188,13 +250,20 @@ function edit(d, e = {}) {
       },
       del: e.id
         ? (f) => {
-            const only = f.elements.scope?.value === 'one'
+            const only = f.elements.scope?.value === 'one',
+              series = f.elements.scope?.value === 'series'
             confirmAction(
               '予定を削除',
-              `「${e.title}」${recurring ? (only ? 'のこの日だけ' : 'のこの日以降すべて') : ''}を削除しますか？`,
+              `「${e.title}」${recurring ? (only ? 'のこの日だけ' : series ? 'のシリーズ全体' : 'のこの日以降すべて') : ''}を削除しますか？`,
               '削除',
               async () => {
-                await save((s) => (recurring ? truncate(s, e, d, only) : remove(s, 'events', e.id)))
+                await save((s) => {
+                  if (s.events.find((x) => x.id === e.id)?.updated !== e.updated)
+                    throw Error('予定が更新されています。開き直してください。')
+                  if (recurring) truncate(s, e, series ? e.date : d, only)
+                  else remove(s, 'events', e.id)
+                  if (only) recordException(s, e.id, d, null, uid())
+                })
                 redraw()
               },
             )

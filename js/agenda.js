@@ -1,3 +1,4 @@
+import { complexDay } from './google-events.js'
 // ホーム、月間カレンダー、Scriptable で共有する日付判定。端末の保存領域には依存しない。
 export function routineDay(x, d) {
   if (x.deleted || x.date > d) return false
@@ -17,7 +18,8 @@ export function routineDay(x, d) {
 }
 
 export function occurs(e, d) {
-  if (d < e.date || (e.until && d > e.until) || e.skip.includes(d)) return false
+  if (d < e.date || (e.until && d > e.until) || e.skip?.includes(d)) return false
+  if (e.rules?.length && typeof complexDay === 'function') return complexDay(e, d)
   return (
     d === e.date ||
     e.repeat === 'daily' ||
@@ -28,16 +30,37 @@ export function occurs(e, d) {
 // 予定そのものは複製しない。各リストの現在の状態から日付別の表示を作る。
 export function agendaFor(data, d, now) {
   const rows = []
-  for (const e of data.events)
-    if (occurs(e, d))
+  for (const e of data.events) {
+    let original = d
+    let found = occurs(e, d)
+    if (!found && e.span && d > e.date) {
+      if (e.repeat === 'none') {
+        original = e.date
+        found = (Date.parse(d) - Date.parse(e.date)) / 86400000 <= e.span && occurs(e, e.date)
+      } else {
+        for (let i = 1; i <= e.span && original > e.date && !found; i++) {
+          original = new Date(Date.parse(d) - 86400000 * i).toISOString().slice(0, 10)
+          found = occurs(e, original)
+        }
+      }
+      if (
+        original !== d &&
+        (Date.parse(d) - Date.parse(original)) / 86400000 === e.span &&
+        e.end === '00:00'
+      )
+        found = false
+    }
+    if (found)
       rows.push({
         type: 'event',
+        original,
         x: e,
         time: e.start,
         caption: e.start || '終日',
         color: e.color,
         done: false,
       })
+  }
   for (const x of data.tasks) {
     const carry =
       d === now &&

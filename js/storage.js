@@ -1,3 +1,4 @@
+import { trackEvents } from './google-state.js'
 // オブジェクトストアを変更する場合は DB_VERSION を上げる。データ形式の変更は schema と migrate で扱う。
 const DB_VERSION = 1
 const DB_NAME = 'my-life-private'
@@ -79,11 +80,12 @@ export const copy = (x) =>
 
 // 書き込みを直列化し、他タブの更新を古いデータで上書きしない。
 // 本文と画像は同一トランザクションで確定。失敗時は表示用の data も変更しない。
-export function save(change, { images = new Map(), replace = false } = {}) {
+export function save(change, { images = new Map(), replace = false, sync = false } = {}) {
   const write = (mediaEntries) =>
     new Promise((resolve, reject) => {
       const next = replace ? initial() : copy(data)
       change(next)
+      const eventChange = !replace && !sync && trackEvents(data, next)
       next.revision = data.revision + 1
       const tx = db.transaction(['state', 'images'], 'readwrite')
       const state = tx.objectStore('state'),
@@ -92,6 +94,8 @@ export function save(change, { images = new Map(), replace = false } = {}) {
       tx.onabort = () => reject(failure || tx.error || new Error('保存を完了できませんでした。'))
       tx.oncomplete = () => {
         data = next
+        if (eventChange) document.dispatchEvent(new Event('agenda-change'))
+        if (replace) document.dispatchEvent(new Event('app-replaced'))
         resolve()
       }
       const check = state.get('app')

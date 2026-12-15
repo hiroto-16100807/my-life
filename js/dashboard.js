@@ -1,3 +1,4 @@
+import { startGoogle } from './google.js'
 import { data, startDB } from './storage.js'
 import { $, actions, ib, ic, btn, route, go, sheet, close, redraw, warn, toast, esc } from './ui.js'
 import { today, jst } from './dates.js'
@@ -237,6 +238,7 @@ async function init() {
   draw()
   setInterval(tick, 15000)
   setupWorker()
+  startGoogle()
   refresh()
 }
 init().catch((e) => {

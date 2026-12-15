@@ -1,3 +1,4 @@
+import { validExtra } from './google-events.js'
 import { displayCache } from './receive-cache.js'
 import { save, snapshot, imageIDs, migrate } from './storage.js'
 import { dateOK, timeOK, jst, stamp } from './dates.js'
@@ -62,11 +63,12 @@ export function validate(s) {
         bool(e.all) &&
         time(e.start) &&
         time(e.end) &&
-        (e.all ? e.start === '' && e.end === '' : e.start && (!e.end || e.end > e.start)) &&
+        (e.all ? e.start === '' && e.end === '' : e.start && (!e.end || e.span > 0 || e.end > e.start)) &&
         cat(e) &&
         colorOK(e.color) &&
         (e.genreId === '' || s.genres.some((g) => g.id === e.genreId)) &&
-        oneOf(e.repeat, 'none', 'daily', 'weekly', 'monthly') &&
+        oneOf(e.repeat, 'none', 'daily', 'weekly', 'monthly', 'custom') &&
+        validExtra(e) &&
         date(e.until) &&
         (!e.until || e.until >= e.date) &&
         Array.isArray(e.skip) &&
@@ -137,6 +139,7 @@ function encode(blob) {
 }
 export async function makeBackup() {
   const { state, images } = await snapshot()
+  delete state.google
   validate(state)
   const created = Date.now(),
     media = [],
@@ -163,6 +166,7 @@ export async function readBackup(file) {
       ts(meta.created) &&
       checksum === (await digest(meta)),
   )
+  delete meta.state.google
   migrate(meta.state)
   validate(meta.state)
   const ids = imageIDs(meta.state),

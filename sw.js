@@ -1,10 +1,11 @@
-const VERSION = 'c6bd5c4c519a88'
+const VERSION = 'bf5cc0604a9ffa'
 const ASSETS = [
   './apple-touch-icon.png',
   './css/planner.css',
   './css/style.css',
   './fonts/DotGothic16.woff2',
   './fonts/OFL.txt',
+  './google.html',
   './icons/180.png',
   './icons/192.png',
   './icons/512.png',
@@ -23,6 +24,11 @@ const ASSETS = [
   './js/dates.js',
   './js/feelings.js',
   './js/genres.js',
+  './js/google-api.js',
+  './js/google-events.js',
+  './js/google-state.js',
+  './js/google-sync.js',
+  './js/google.js',
   './js/homeIcon.js',
   './js/icons.js',
   './js/messages.js',
@@ -30,6 +36,8 @@ const ASSETS = [
   './js/notes.js',
   './js/receive-cache.js',
   './js/reflection.js',
+  './js/rrule-LICENSE.txt',
+  './js/rrule.js',
   './js/savings.js',
   './js/settings.js',
   './js/storage.js',

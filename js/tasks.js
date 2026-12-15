@@ -144,7 +144,7 @@ export function tasks(home = false) {
       '',
       `<details><summary>${ic('history', 18)} 完了履歴（${history.length}）</summary>${history.map(([d, t]) => `<div class="item"><small>${d}</small>${esc(t)}</div>`).join('') || empty('完了した記録はありません')}</details>`,
     ) +
-    btn('widgetPush', 'ウィジェットに反映', 'smartphone', '', 'plain wide')
+    btn('widgetPush', 'Scriptable に反映', 'smartphone', '', 'plain wide')
   )
 }
 export function bindTasks() {
