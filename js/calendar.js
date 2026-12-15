@@ -1,3 +1,5 @@
+import { iphoneOn } from './iphone-event.js'
+import { bindDestination, sendToIphone } from './iphone.js'
 import { calendarStatus } from './google.js'
 import { googleDraft, draftScope, exportable } from './google-draft.js'
 import { data, save, put, remove, uid } from './storage.js'
@@ -25,7 +27,7 @@ import {
 import { agendaFor, occurs } from './agenda.js'
 import { scheduled } from './tasks.js'
 import { bindGenres, genreField, eventGenre } from './genres.js'
-import { owner, recordException, recordSplit } from './google-state.js'
+import { owner, destination, targets, recordException, recordSplit } from './google-state.js'
 import { cutRules, futureRules } from './google-events.js'
 import { mark, dayCard, monthGrid } from './agenda-layout.js'
 
@@ -106,6 +108,10 @@ function eventRows(d, choices) {
      <span class="grow"><strong>${esc(x.title || '（タイトルなし）')}</strong> ${isEvent && x.repeat !== 'none' ? ic('repeat-2', 14, 'muted') : ''}
      <small>${esc(detail)}</small>${x.memo ? `<span class="cut muted">${esc(x.memo)}</span>` : ''}</span>${ic('pencil', 16, 'muted')}</button>`
         if (!isEvent || !choices?.has(x.id)) return item
+        if (iphoneOn(data)) {
+          const label = x.iphoneRequested === row.original ? '追加を再試行' : 'iPhoneに追加'
+          return `<div class="draftRow">${item}${btn('iphoneRetry', label + (x.repeat === 'none' ? '' : '\n（この回のみ）'), 'smartphone', value, 'soft draftLink')}</div>`
+        }
         const range = { single: '', series: '\n（全回）', instance: '\n（この回のみ）' }[draftScope(x)]
         return `<div class="draftRow">${item}${btn('googleDraft', 'Googleに追加' + range, 'external-link', value, 'soft draftLink')}</div>`
       })
@@ -220,12 +226,10 @@ function edit(d, e = {}) {
         : '') +
       field('場所（任意）', 'location', e.location) +
       area('メモ（任意）', e.memo) +
-      (owner(data, e.id) || (data.google?.enabled && !e.id)
-        ? '<small>この予定のメモは Google の説明欄に同期されます。</small>'
-        : ''),
+      (owner(data, e.id) || (data.google?.key && !e.id) ? '<small id="googleDestination"></small>' : ''),
     async (v, _fd, f, submitter) => {
       const toGoogle = !e.id && submitter?.id === 'saveAndGoogle'
-      let saved
+      let saved, forwarded
       const all = !!v.all,
         only = v.scope === 'one',
         split = recurring && v.scope === 'future' && d !== e.date,
@@ -271,16 +275,28 @@ function edit(d, e = {}) {
         })
         if (only) recordException(s, e.id, d, s.events.at(-1), uid())
         if (split) recordSplit(s, e.id, s.events.at(-1))
+        if (!e.id && iphoneOn(s) && v.iphoneSend && !toGoogle) {
+          forwarded = s.events.at(-1)
+          forwarded.iphoneRequested = forwarded.date
+        }
         if (toGoogle && !s.google?.key) saved = s.events.at(-1)
       })
       selected = v.date === today() ? undefined : v.date
       redraw()
+      if (forwarded) sendToIphone(forwarded.id, forwarded.date)
       if (saved && f.isConnected) launchDraft(saved, saved.date)
     },
     {
       setup(f) {
         bindGenres(f)
-        if (!e.id && !data.google?.key) {
+        if (!e.id && iphoneOn(data)) {
+          $('.fields', f).insertAdjacentHTML(
+            'beforeend',
+            check('iPhone のカレンダーにも追加', 'iphoneSend', true) +
+              '<small id="calendarDestination"></small>',
+          )
+          bindDestination(f)
+        } else if (!e.id && !data.google?.key) {
           f.insertAdjacentHTML(
             'beforeend',
             `<div class="draftSave">
@@ -292,6 +308,19 @@ function edit(d, e = {}) {
         const el = f.elements
         let lastScope = el.scope?.value
         function sync() {
+          const hint = $('#googleDestination', f)
+          if (hint) {
+            const current = owner(data, e.id)
+            const dest = current
+              ? targets(data).find((t) => t.key === current.key)
+              : destination(data, el.genre.value)
+            hint.textContent = dest
+              ? (data.google.enabled ? '同期先　' : '同期を再開すると送ります　') +
+                dest.name +
+                '（予定のメモも含む）' +
+                (current ? '。ジャンルを変えても保存先は変わりません。' : '')
+              : 'この予定の同期先は現在選択されていません。'
+          }
           if (lastScope !== el.scope?.value) {
             lastScope = el.scope.value
             el.date.value = lastScope === 'series' ? e.date : d

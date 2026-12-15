@@ -140,6 +140,7 @@ function encode(blob) {
 export async function makeBackup() {
   const { state, images } = await snapshot()
   delete state.google
+  delete state.iphone
   validate(state)
   const created = Date.now(),
     media = [],
@@ -167,6 +168,7 @@ export async function readBackup(file) {
       checksum === (await digest(meta)),
   )
   delete meta.state.google
+  delete meta.state.iphone
   migrate(meta.state)
   validate(meta.state)
   const ids = imageIDs(meta.state),

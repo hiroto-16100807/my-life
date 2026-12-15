@@ -1,3 +1,6 @@
+import { iphonePanel } from './iphone.js'
+import { iphoneOn } from './iphone-event.js'
+import { customColor, swatch } from './genres.js'
 import { data, save } from './storage.js'
 import { stamp } from './dates.js'
 import {
@@ -16,7 +19,7 @@ import {
   toast,
   select,
 } from './ui.js'
-import { activeBook, chooseBook, unlinked } from './google-state.js'
+import { activeBook, booksInUse, chooseBook, targets, owner, unlinked } from './google-state.js'
 import { exportable, calendarFile } from './google-draft.js'
 import {
   loadGoogle,
@@ -40,11 +43,13 @@ let busy = false,
   lastStart = 0,
   connecting = false
 const settings = () => data.google || { version: 1, client: '', books: [] }
-const conflicts = (b) => b?.links.filter((l) => l.conflict) || []
+const conflicts = () => booksInUse(data).flatMap((b) => b.links.filter((l) => l.conflict))
 const setup =
   '<a href="./google.html" target="_blank" rel="noopener noreferrer">初期設定とウィジェットの追加方法</a>'
 const persist = (fn) => save(fn, { sync: true })
 function render() {
+  const iphone = $('#iphonePanel')
+  if (iphone) iphone.innerHTML = iphonePanel()
   const box = $('#googlePanel')
   if (box) box.innerHTML = controls()
   const badge = $('#calendarStatus')
@@ -54,10 +59,12 @@ function status(compact = false) {
   const g = settings(),
     b = activeBook(data)
   if (!g.sub) return ''
-  const count = conflicts(b).length
-  const skipped = b?.unsupported?.length || 0
+  const count = conflicts().length
+  const books = booksInUse(data)
+  const skipped = books.reduce((n, x) => n + (x.unsupported?.length || 0), 0)
+  const lastAll = books.length ? Math.min(...books.map((x) => x.last)) : 0
   const expired = !session(g)
-  const waiting = b ? pendingIds(data, b).length : 0
+  const waiting = books.reduce((n, x) => n + pendingIds(data, x).length, 0)
   const text = expired
     ? '再認証が必要です'
     : busy
@@ -76,10 +83,10 @@ function status(compact = false) {
                   ? '一部を保留中'
                   : waiting
                     ? '同期待ち'
-                    : b.last
+                    : lastAll
                       ? '同期完了'
                       : '未同期'
-  const last = b?.last ? stamp(b.last) : 'まだありません'
+  const last = lastAll ? stamp(lastAll) : 'まだありません'
   if (compact) {
     if (!g.enabled) return ''
     return btn(
@@ -103,7 +110,13 @@ function controls() {
   ${
     has
       ? `<div><small>連携中のアカウント</small><p class="copy">${esc(g.email)}</p></div>
-  <div><small>同期先</small><p class="copy">${esc(g.name || '未選択')}</p></div>`
+  <div><small>基本の同期先</small><p class="copy">${esc(g.name || '未選択')}</p>
+    ${(g.routes || [])
+      .map((r) => {
+        const genre = data.genres.find((x) => x.id === r.genreId)
+        return `<p class="copy">${genre ? swatch(genre.color) + esc(genre.title) : 'ジャンル削除済み'} → ${esc(r.name)}</p>`
+      })
+      .join('')}</div>`
       : '<p class="copy">通常の予定だけを双方向で同期します。タスク・日課・メモファイルは送りません。</p>'
   }
   ${!has ? btn('googleClient', g.client ? 'クライアント ID を変更' : 'クライアント ID を設定', 'settings', '', 'soft wide') : ''}
@@ -112,11 +125,14 @@ function controls() {
   ${b ? `<div class="row">${btn('googleToggle', g.enabled ? '同期を OFF にする' : '同期を ON にする', '', '', 'soft')}${btn('googleNow', '今すぐ同期', 'refresh-cw', '', 'primary', busy || !sign || !g.enabled ? 'disabled' : '')}</div>` : ''}
   ${status()}
   ${message ? `<p role="status" class="${failed ? 'warning' : 'copy'}">${esc(message)}</p>` : ''}
-  ${conflicts(b).length ? btn('googleConflicts', '競合を確認する', '', '', 'soft wide') : ''}
+  ${conflicts().length ? btn('googleConflicts', '競合を確認する', '', '', 'soft wide') : ''}
   ${has ? btn('googleDisconnect', 'Google 連携を解除', '', '', 'red') : ''}
   <small>有効な認証がある間、起動・再表示時や予定の変更後に同期します。公式ウィジェットには Google カレンダーアプリを使います。</small>
   ${setup}</div>`
   if (has) return advanced
+  if (iphoneOn(data))
+    return `<p class="copy">iPhone への自動追加を使用中です。Google の同期先を設定すると、重複防止のためショートカットでの追加はオフになります。</p>
+    <details class="draftOptions" ${g.client || failed ? 'open' : ''}><summary>双方向同期の設定（任意）</summary>${advanced}</details>`
   const count = exportable(data).length
   return `<div class="stack">
   <strong>設定なしで追加できます</strong>
@@ -186,21 +202,39 @@ async function run() {
     return
   }
   const signal = (controller = new AbortController()).signal
+  const selected = targets(data)
   const guard = () => {
     const live = settings()
-    if (signal.aborted || !navigator.onLine || live.key !== g.key || live.sub !== g.sub || !live.enabled)
+    if (
+      signal.aborted ||
+      !navigator.onLine ||
+      live.key !== g.key ||
+      live.sub !== g.sub ||
+      !live.enabled ||
+      JSON.stringify(targets(data)) !== JSON.stringify(selected)
+    )
       throw Error('同期を中止しました。')
     if (session(live) !== auth) throw Object.assign(Error('Google を再認証してください。'), { status: 401 })
   }
-  const commit = (fn) =>
-    persist((s) => {
-      guard()
-      fn(s, activeBook(s))
-    })
   const sync = async () => {
-    guard()
-    if ((await keyFor(auth.sub, g.id)) !== g.key) throw Error('同期先を選び直してください。')
-    await synchronize(calendarAPI(auth, g.id, signal), () => data, commit, guard)
+    // 各カレンダー固有の差分位置とリンクを使う。取得エラー時に別の保存先へ送らない。
+    let failure
+    for (const t of selected) {
+      guard()
+      if ((await keyFor(auth.sub, t.id)) !== t.key) throw Error('同期先を選び直してください。')
+      const commit = (fn) =>
+        persist((s) => {
+          guard()
+          fn(s, activeBook(s, t.key))
+        })
+      try {
+        await synchronize(calendarAPI(auth, t.id, signal), () => data, commit, guard, t.key)
+      } catch (e) {
+        if (e.status === 401 || signal.aborted) throw e
+        failure ||= Error(t.name + '　' + e.message)
+      }
+    }
+    if (failure) throw failure
   }
   busy = true
   failed = false
@@ -211,8 +245,7 @@ async function run() {
     if (navigator.locks) await navigator.locks.request('my-life-google-sync', { signal }, sync)
     else await sync()
     guard()
-    if (conflicts(activeBook(data)).length)
-      message = '両方で変更された予定があります。内容を確認してください。'
+    if (conflicts().length) message = '両方で変更された予定があります。内容を確認してください。'
   } catch (e) {
     if (!signal.aborted) showError(e)
   } finally {
@@ -309,7 +342,7 @@ actions.googleLogin = async () => {
     remember(auth)
     failed = false
     if (!g.key) choose(choices)
-    else if (!choices.some((c) => c.id === g.id)) {
+    else if (targets(data).some((t) => !choices.some((c) => c.id === t.id))) {
       await persist((s) => {
         s.google.enabled = false
       })
@@ -336,26 +369,60 @@ function choose(choices) {
   const g = settings(),
     candidates = unlinked(data),
     free = candidates.length,
-    manual = candidates.some((e) => e.googleDraftFor)
+    manual = candidates.some((e) => e.googleDraftFor || e.iphoneRequested)
   if (!choices.length) throw Error('書き込み可能なカレンダーがありません。')
   const options = choices.map((c, i) => [i, c.name + (c.primary ? '（メイン）' : '')])
   const current = choices.findIndex((c) => g.id === c.id)
+  const genres = data.genres
+  const rows = genres.map((genre) => {
+    const route = g.routes?.find((r) => r.genreId === genre.id)
+    const ix = route ? choices.findIndex((c) => c.id === route.id) : -1
+    return select(
+      '<span>' + swatch(genre.color) + ' ' + esc(genre.title) + '</span>',
+      'genre' + genre.id,
+      ix,
+      [[-1, '基本の同期先を使う'], ...options],
+    )
+  })
+  const routeSelect = rows.length
+    ? `<details class="draftOptions" ${g.routes?.length ? 'open' : ''}>
+    <summary>ジャンル別の同期先</summary>
+    <div class="stack"><small>新しい予定を指定のカレンダーに送り、そこから届く新しい予定にはこのジャンルと色を付けます。色分けにはジャンルごとに別のカレンダーを指定してください。シンプルカレンダーでは表示色を別に選べます。</small>
+    ${rows.join('')}</div></details>`
+    : '<small>予定のジャンルを作ると、ジャンル別の同期先も選べます。</small>'
   form(
     '同期先を選択',
     `
-    ${select('Google カレンダー', 'calendar', Math.max(0, current), options)}
-    <p id="calendarAccount" class="copy"></p>
+    ${select('基本の Google カレンダー', 'calendar', Math.max(0, current), options)}
+    ${routeSelect}
+    <div><small>同期するカレンダー</small><div id="calendarAccount" class="copy"></div></div>
+    ${iphoneOn(data) ? '<p class="warning">重複を防ぐため、iPhone のショートカットによる自動追加はオフになります。</p>' : ''}
     ${free ? check('未連携の通常予定 ' + free + ' 件も Google に送る', 'include', !g.books.length && !manual) : ''}
-    ${manual ? '<small>「Googleに追加」を使った予定があります。Google に保存済みの場合、ここで送ると重複することがあります。</small>' : ''}
+    ${manual ? '<small>手動追加やショートカットを使った予定があります。すでに保存済みの場合、ここで送ると重複することがあります。</small>' : ''}
     <p class="copy">選んだカレンダーの通常予定を取り込みます。今後追加する予定のタイトル、日時、説明（予定のメモ）、場所、繰り返しを送ります。共有先の閲覧者にも見える場合があります。</p>
-    <small>他のカレンダーの予定は移動・削除しません。以前の同期先に戻すと、その間の編集・削除も反映します。</small>`,
+    <small>ジャンルや設定を変えても、連携済みの予定は移動しません。以前の同期先に戻すと、その間の編集・削除も反映します。</small>`,
     async (v) => {
       const c = choices[Number(v.calendar)]
       const key = await keyFor(g.sub, c.id)
+      const routes = []
+      for (const genre of genres) {
+        const dest = choices[Number(v['genre' + genre.id])]
+        if (dest)
+          routes.push({
+            genreId: genre.id,
+            key: await keyFor(g.sub, dest.id),
+            id: dest.id,
+            name: dest.name,
+          })
+      }
+      if (new Set(routes.map((r) => r.key)).size !== routes.length)
+        throw Error(
+          '同じカレンダーを指定できるのは1ジャンルまでです。ほかは「基本の同期先を使う」か別のカレンダーに変更してください。',
+        )
       stop()
       await persist((s) => {
         if (s.google?.sub !== g.sub) throw Error('アカウントを確認してください。')
-        chooseBook(s, key, c.id, c.name, !!v.include)
+        chooseBook(s, key, c.id, c.name, !!v.include, routes)
       })
       render()
       queue(100)
@@ -364,9 +431,20 @@ function choose(choices) {
       button: 'このカレンダーと同期',
       setup(f) {
         const show = () => {
-          $('#calendarAccount').textContent = choices[Number(f.elements.calendar.value)].id
+          const ids = new Set([
+            f.elements.calendar.value,
+            ...genres.map((genre) => f.elements['genre' + genre.id].value),
+          ])
+          $('#calendarAccount').innerHTML = [...ids]
+            .map((i) => choices[Number(i)])
+            .filter(Boolean)
+            .map(
+              (dest) =>
+                `<p>${customColor(dest.color) ? swatch(dest.color) : ''} ${esc(dest.name)}<br><small>${esc(dest.id)}</small></p>`,
+            )
+            .join('')
         }
-        f.elements.calendar.onchange = show
+        f.onchange = show
         show()
       },
     },
@@ -400,10 +478,10 @@ actions.googleDisconnect = () =>
     { button: '連携を解除', danger: true },
   )
 actions.googleConflicts = () => {
-  const b = activeBook(data)
-  const list = conflicts(b)
+  const list = conflicts()
   if (!list.length) return close()
   const l = list[0],
+    calendar = targets(data).find((t) => t.key === owner(data, l.local)?.key),
     local = data.events.find((e) => e.id === l.local),
     remote = l.conflict
   const describe = (e) =>
@@ -415,19 +493,21 @@ actions.googleConflicts = () => {
     `
   <p>残したい内容を選んでください。削除済みを選ぶともう一方の予定も削除します。</p>
   <h3>この端末</h3><div>${describe(local)}</div>
-  <h3>Google</h3><div>${describe(remote.value)}</div>
+  <h3>Google　${esc(calendar?.name)}</h3><div>${describe(remote.value)}</div>
   ${btn('chooseLocal', '端末の内容を採用', '', '', local ? 'soft' : 'danger')}${btn('chooseRemote', 'Google の内容を採用', '', '', remote.value ? 'soft' : 'danger')}`,
   )
   const resolve = async (take) => {
     await persist((s) => {
-      const current = activeBook(s)?.links.find((x) => x.local === l.local)
+      const current = booksInUse(s)
+        .flatMap((b) => b.links)
+        .find((x) => x.local === l.local)
       if (JSON.stringify(current?.conflict) !== JSON.stringify(remote))
         throw Error('競合が更新されました。もう一度確認してください。')
       resolveConflict(s, l.local, take)
     })
     close()
     redraw()
-    if (conflicts(activeBook(data)).length) actions.googleConflicts()
+    if (conflicts().length) actions.googleConflicts()
     else queue(100)
   }
   actions.chooseLocal = () => resolve(false)

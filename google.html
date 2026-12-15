@@ -8,75 +8,12 @@
     <title>Googleカレンダー連携の手順 | My Life</title>
     <link rel="icon" href="./icons/192.png" />
     <link rel="stylesheet" href="./css/style.css" />
-    <style>
-      :root {
-        --width: 680px;
-      }
-      main {
-        padding-top: calc(22px + var(--top));
-        padding-bottom: calc(32px + var(--bottom));
-      }
-      h1 {
-        font-size: 21px;
-        text-align: left;
-      }
-      h2 {
-        font-size: 17px;
-        line-height: 1.5;
-      }
-      main .card {
-        line-height: 1.8;
-      }
-      .card ol,
-      .card ul {
-        padding-left: 1.55em;
-      }
-      li + li,
-      main p,
-      details {
-        margin-top: 10px;
-      }
-      main .card :first-child {
-        margin-top: 0;
-      }
-      code {
-        font:
-          0.92em ui-monospace,
-          monospace;
-        word-break: break-all;
-      }
-      pre {
-        font-size: 15px;
-        background: var(--field);
-        border-radius: 12px;
-        padding: 12px;
-        white-space: pre-wrap;
-        user-select: all;
-      }
-      summary {
-        cursor: pointer;
-      }
-      main a {
-        overflow-wrap: anywhere;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          color-scheme: dark;
-          --bg: #212126;
-          --fg: #f3f3f5;
-          --panel: #303037;
-          --field: #3b3c44;
-          --blue: #bfdbfc;
-          --muted: #c4c4d2;
-          --soft: #46464e;
-          --line: #585864;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="./css/guide.css" />
   </head>
   <body>
     <main>
       <h1>Googleカレンダー連携</h1>
+      <p><a href="./iphone.html">シンプルカレンダーへの自動追加</a>　<a href="#shared">双方向で使う</a></p>
       <section class="card">
         <h2>設定なしで、Google に予定を追加</h2>
         <ol>
@@ -110,6 +47,41 @@
             >を開き、ファイルと追加先を選んで「インポート」。全期間の通常予定が含まれるため、重複に注意してください。
           </p>
         </details>
+      </section>
+      <section class="card" id="shared">
+        <h2>両方のアプリから追加する場合</h2>
+        <p>
+          こちらは別の方法です。ショートカットは使いません。シンプルカレンダーと lifestyle で同じ Google
+          カレンダーを使うと、追加・編集・削除を双方向で反映できます。
+        </p>
+        <ol>
+          <li>
+            iPhone の「設定」→「アプリ」→「カレンダー」→「カレンダーアカウント」で Gmail
+            の「カレンダー」をオンにします。アカウントがなければ「アカウントを追加」→ Google で追加します。
+          </li>
+          <li>
+            シンプルカレンダーにカレンダーへの読み書きを許可し、同じ Google カレンダーを表示します。iCloud
+            のみに保存してある予定は対象外です。
+          </li>
+          <li>
+            lifestyle で
+            <a href="#sync">Google の双方向同期</a
+            >を設定します。連携済みなら「設定」→「Googleカレンダー連携」→「同期先を変更」を開きます。基本の保存先を選択します。
+          </li>
+          <li>
+            色を分けたいときは「ジャンル別の同期先」で、例えば「授業」に Google
+            の「大学」を指定します。シンプルカレンダーで「大学」に新しく入れた予定は、lifestyle
+            で「授業」の色になります。ジャンル未指定の予定は基本の保存先を使います。
+          </li>
+          <li>
+            それぞれから 1 件ずつ通常予定を追加し、もう一方を開いて確認します。iPhone と Google
+            の反映に時間がかかることがあります。lifestyle に「Google を再認証」と出たらボタンを押します。
+          </li>
+        </ol>
+        <p>
+          表示色は各アプリで設定します。ジャンルや対応関係を変えても、連携済みの予定は別のカレンダーへ移しません。Google
+          の同期先を決めた時点で、二重登録を防ぐため iPhone ショートカットへの自動追加はオフになります。
+        </p>
       </section>
       <h2 id="sync">双方向の自動同期も使いたい場合のみ</h2>
       <p>次の手順 1 〜 4 は任意です。Google での変更も lifestyle に取り込みたい場合に進めてください。</p>
@@ -203,8 +175,7 @@ https://www.googleapis.com/auth/calendar.calendarlist.readonly</code></pre>
             の画面が開かない場合は、サイトのポップアップ設定を確認して再試行してください。
           </li>
           <li>
-            書き込み可能なカレンダーを 1
-            つ選択します。すでに手動で移した予定があれば、重複に注意してください。今ある予定も送りたい場合は「未連携の通常予定」にチェックします。初めはテスト用のカレンダーを選びチェックを外すと、既存の予定を送らずに試せます。
+            基本のカレンダーを選び、必要なら「ジャンル別の同期先」も指定します。すでに手動で移した予定があれば、重複に注意してください。今ある予定も送りたい場合は「未連携の通常予定」にチェックします。初めはテスト用のカレンダーを選びチェックを外すと、既存の予定を送らずに試せます。
           </li>
           <li>
             「このカレンダーと同期」を押し「同期完了」を確認します。後で未連携分を送りたいときは「同期先を変更」で同じカレンダーを選び直せます。

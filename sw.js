@@ -1,6 +1,7 @@
-const VERSION = 'db9cd8fee6c346'
+const VERSION = '8e12ffbdd107c0'
 const ASSETS = [
   './apple-touch-icon.png',
+  './css/guide.css',
   './css/planner.css',
   './css/style.css',
   './fonts/DotGothic16.woff2',
@@ -14,6 +15,7 @@ const ASSETS = [
   './icons/city.svg',
   './icons/save.svg',
   './index.html',
+  './iphone.html',
   './js/agenda-layout.js',
   './js/agenda.js',
   './js/app.js',
@@ -32,6 +34,8 @@ const ASSETS = [
   './js/google.js',
   './js/homeIcon.js',
   './js/icons.js',
+  './js/iphone-event.js',
+  './js/iphone.js',
   './js/messages.js',
   './js/mirror.js',
   './js/notes.js',

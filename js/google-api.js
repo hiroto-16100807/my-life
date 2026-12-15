@@ -192,11 +192,16 @@ export async function calendars(auth) {
     minAccessRole: 'writer',
     showHidden: true,
     maxResults: '250',
-    fields: 'nextPageToken,items(id,summary,summaryOverride,accessRole,primary,deleted)',
+    fields: 'nextPageToken,items(id,summary,summaryOverride,accessRole,primary,deleted,backgroundColor)',
   })
   return items
     .filter((x) => !x.deleted && x.id && ['owner', 'writer'].includes(x.accessRole))
-    .map((x) => ({ id: x.id, name: x.summaryOverride || x.summary || x.id, primary: !!x.primary }))
+    .map((x) => ({
+      id: x.id,
+      name: x.summaryOverride || x.summary || x.id,
+      primary: !!x.primary,
+      color: x.backgroundColor,
+    }))
     .sort((a, b) => b.primary - a.primary)
 }
 export function calendarAPI(auth, id, signal) {

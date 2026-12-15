@@ -1,7 +1,7 @@
 // Google の差分とローカルの未送信変更を、最後に合意した内容を基準に突き合わせる。
 // 書き込み対象は state.events のみ。画面用の統合リストは参照しない。
 import { fingerprint, googleBody, fromGoogle, when } from './google-events.js'
-import { activeBook } from './google-state.js'
+import { activeBook, incomingGenre, owner } from './google-state.js'
 import { uid } from './storage.js'
 
 const find = (s, id) => s.events.find((e) => e.id === id)
@@ -40,6 +40,10 @@ function useGoogle(s, b, l, record, isNew = false) {
   const old = !isNew && find(s, l.local),
     now = Date.now()
   const e = old || { id: l.local, created: now, cat: '', genreId: '', color: 'blue', skip: [] }
+  if (!old) {
+    const genre = incomingGenre(s, b)
+    if (genre) Object.assign(e, { genreId: genre.id, cat: genre.title, color: genre.color })
+  }
   Object.assign(e, record.value, { updated: now })
   if (!old) s.events.push(e)
   if (l.parent) skip(s, l)
@@ -47,8 +51,8 @@ function useGoogle(s, b, l, record, isNew = false) {
   activeFields(l, e, record.etag, record.value)
 }
 export function resolveConflict(s, id, useRemote) {
-  const b = activeBook(s),
-    l = mapping(b, id)
+  const b = owner(s, id),
+    l = b && mapping(b, id)
   if (!l?.conflict) throw Error('競合の内容が更新されました。')
   const incoming = l.conflict
   const local = find(s, id)
@@ -169,8 +173,8 @@ export function pendingIds(s, b) {
     .sort((a, b) => Number(!!a.parent) - Number(!!b.parent))
     .map((l) => l.local)
 }
-export async function synchronize(api, read, commit, guard) {
-  const book = () => activeBook(read())
+export async function synchronize(api, read, commit, guard, key = read().google.key) {
+  const book = () => activeBook(read(), key)
   async function pull(full = false) {
     guard()
     const cursor = full ? '' : book().cursor

@@ -1,0 +1,78 @@
+:root {
+  --width: 680px;
+}
+main {
+  padding-top: calc(22px + var(--top));
+  padding-bottom: calc(32px + var(--bottom));
+}
+h1 {
+  font-size: 21px;
+  text-align: left;
+}
+h2 {
+  font-size: 17px;
+  line-height: 1.5;
+}
+main .card {
+  line-height: 1.8;
+}
+.card ol,
+.card ul {
+  padding-left: 1.55em;
+}
+li + li,
+main p,
+details {
+  margin-top: 10px;
+}
+main .card :first-child {
+  margin-top: 0;
+}
+code {
+  font:
+    0.92em ui-monospace,
+    monospace;
+  word-break: break-all;
+}
+pre {
+  font-size: 15px;
+  background: var(--field);
+  border-radius: 12px;
+  padding: 12px;
+  white-space: pre-wrap;
+  user-select: all;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+td,
+th {
+  text-align: left;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+td code {
+  user-select: all;
+  -webkit-user-select: all;
+}
+summary {
+  cursor: pointer;
+}
+main a {
+  overflow-wrap: anywhere;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #212126;
+    --fg: #f3f3f5;
+    --panel: #303037;
+    --field: #3b3c44;
+    --blue: #bfdbfc;
+    --muted: #c4c4d2;
+    --soft: #46464e;
+    --line: #585864;
+  }
+}
