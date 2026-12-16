@@ -458,63 +458,6 @@ button.red:not(.ib, .item) {
   padding-block: 17px;
   transition: box-shadow 0.16s;
 }
-.dates {
-  display: grid;
-  text-align: left;
-  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.2fr) 18px;
-  align-items: center;
-  gap: 10px;
-  min-height: 111px;
-  width: 100%;
-  font-weight: 400;
-}
-.date {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  padding-left: 3px;
-}
-.date strong {
-  font-size: 30px;
-  line-height: 1.3;
-  letter-spacing: -0.03em;
-  font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-}
-.date strong small {
-  font-family: inherit;
-  color: var(--fg);
-  font-size: 20px;
-  font-weight: 600;
-  margin: 0 3px;
-}
-.date > span {
-  font-size: 14px;
-  color: var(--sub);
-  letter-spacing: 0.08em;
-}
-.agenda {
-  padding: 3px 0 3px 24px;
-  border-left: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 13px;
-}
-.agenda b,
-.eventmini {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.agenda b {
-  font-size: 15px;
-}
-.eventmini time {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  min-width: 37px;
-}
 .dot {
   display: inline-block;
   flex: none;
@@ -1212,24 +1155,6 @@ figure {
   .homecard.weather .now:after {
     width: 39%;
   }
-  .dates {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) 16px;
-    gap: 8px;
-    min-height: 103px;
-  }
-  .agenda {
-    padding-left: 16px;
-  }
-  .date strong {
-    font-size: 26px;
-  }
-  .date strong small {
-    font-size: 18px;
-    margin-inline: 1px;
-  }
-  .agenda > .muted {
-    font-size: 12px;
-  }
   .saved:after {
     width: 111px;
     right: 0;
@@ -1270,9 +1195,6 @@ figure {
   .tasktabs small {
     font-size: 11px;
   }
-  .agenda {
-    padding-left: 12px;
-  }
   .now {
     min-height: 81px;
     gap: 8px;
@@ -1296,24 +1218,6 @@ figure {
   }
   .home .taskname {
     font-size: 14px;
-  }
-  .date {
-    padding-left: 0;
-  }
-  .eventmini {
-    gap: 5px;
-    font-size: 12px;
-  }
-  .eventmini time {
-    font-size: 12px;
-    min-width: 32px;
-  }
-  .agenda b {
-    font-size: 14px;
-    gap: 6px;
-  }
-  .dates {
-    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.24fr) 14px;
   }
   .headlink,
   h2 {
@@ -1351,18 +1255,6 @@ figure {
   .tasktabs button:not(.more) .icon {
     display: none;
   }
-  .agenda {
-    padding-left: 8px;
-  }
-  .date strong {
-    font-size: 23px;
-  }
-  .date strong small {
-    font-size: 16px;
-  }
-  .dates {
-    gap: 4px;
-  }
   .now > strong {
     font-size: 34px;
   }
@@ -1397,12 +1289,6 @@ figure {
     display: none;
   }
   .pair button {
-    font-size: 11px;
-  }
-  .date strong {
-    font-size: 21px;
-  }
-  .agenda > .muted {
     font-size: 11px;
   }
   .tasktabs button {
@@ -1441,9 +1327,6 @@ figure {
   overflow-wrap: anywhere;
 }
 @media (min-width: 651px) {
-  .home .dates {
-    min-height: 102px;
-  }
   .home .hours > div {
     gap: 4px;
   }
@@ -1467,9 +1350,6 @@ figure {
   }
   .saving .saved strong {
     font-size: 25px;
-  }
-  .agenda > .muted {
-    letter-spacing: -0.02em;
   }
   .home .hours > div {
     gap: 4px;

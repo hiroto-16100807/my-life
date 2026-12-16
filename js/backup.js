@@ -1,13 +1,10 @@
-import { validExtra } from './google-events.js'
-import { displayCache } from './receive-cache.js'
 import { save, snapshot, imageIDs, migrate } from './storage.js'
 import { dateOK, timeOK, jst, stamp } from './dates.js'
 import { within, imageOK } from './notes.js'
 import { validWeather, stopWeather } from './weather.js'
 import { $, actions, confirmAction, field, sheet, safeLink } from './ui.js'
 
-import { colorOK } from './genres.js'
-const format = 'MyLife-v2'
+const format = 'MyLife-v3'
 const check = (value) => {
   if (!value) throw Error('形式や内容が正しくないか、ファイルが破損しています。')
 }
@@ -32,15 +29,35 @@ const moment = (x) =>
 const time = (v) => v === '' || timeOK(v)
 const date = (v) => v === '' || dateOK(v)
 
+// 旧版の予定は復元・再出力するだけでカレンダーに展開しない。
+const colorOK = (value) =>
+  str(value) && /^(?:blue|green|violet|gold|rose|coral|aqua|indigo|lemon|grey|#[0-9a-f]{6})$/i.test(value)
+function validExtra(e) {
+  if (e.location !== undefined && !str(e.location)) return false
+  if (
+    e.span !== undefined &&
+    (!count(e.span) ||
+      e.span > 3652058 ||
+      Date.parse(e.date) + e.span * 86400000 > Date.parse('9999-12-31'))
+  )
+    return false
+  if (e.repeat === 'custom' && !e.rules?.length) return false
+  return (
+    e.rules === undefined ||
+    (Array.isArray(e.rules) &&
+      e.rules.every(
+        (rule) => str(rule) && /^(RRULE|EXRULE|RDATE|EXDATE)[:;]/.test(rule) && !/[\r\n]/.test(rule),
+      ))
+  )
+}
 export function validate(s) {
-  check(s.schema === 2 && count(s.revision))
+  check(s.schema === 3 && count(s.revision))
   const a = s.settings
   check(
     oneOf(a.theme, 'system', 'light', 'dark') &&
       count(a.goal) &&
       ts(a.lastBackup) &&
       bool(a.gps) &&
-      (a.homeOnResume === undefined || bool(a.homeOnResume)) &&
       place(a.fixed),
   )
   check(s.weather === null || (validWeather(s.weather) && place(s.weather.place)))
@@ -139,8 +156,6 @@ function encode(blob) {
 }
 export async function makeBackup() {
   const { state, images } = await snapshot()
-  delete state.google
-  delete state.iphone
   validate(state)
   const created = Date.now(),
     media = [],
@@ -162,7 +177,8 @@ export async function makeBackup() {
 export async function readBackup(file) {
   const { meta, checksum, images } = JSON.parse(await file.text())
   check(
-    ((meta.format === format && meta.state?.schema === 2) ||
+    ((meta.format === format && meta.state?.schema === 3) ||
+      (meta.format === 'MyLife-v2' && meta.state?.schema === 2) ||
       (meta.format === 'MyLife-v1' && meta.state?.schema === 1)) &&
       ts(meta.created) &&
       checksum === (await digest(meta)),
@@ -237,7 +253,7 @@ export async function restore(file) {
     if (!current()) return
     confirmAction(
       'バックアップから復元',
-      `${stamp(created)} 作成\n予定 ${state.events.length} 件、タスク ${state.tasks.length} 件、メモ ${state.files.length} 件、画像 ${images.size} 点など。\n\n現在のデータをすべて上書きします。元には戻せません。復元してもよろしいですか？`,
+      `${stamp(created)} 作成\nタスク ${state.tasks.length} 件、ルーティン ${state.routines.filter((x) => !x.deleted).length} 件、メモ ${state.files.length} 件、画像 ${images.size} 点など。\n\n現在のデータをすべて上書きします。元には戻せません。復元してもよろしいですか？`,
       '上書きして復元',
       async () => {
         stopWeather()
@@ -257,13 +273,14 @@ export async function restore(file) {
 actions.wipe = () =>
   confirmAction(
     'すべてのデータを削除',
-    'この端末の予定・記録・画像・設定をすべて削除します。元に戻せません。必要なら先にバックアップを保存してください。ウィジェット用にScriptableに渡したコピーは、別途「設定・更新」から消去してください。',
+    'この端末のタスク・記録・画像・設定をすべて削除します。元に戻せません。必要なら先にバックアップを保存してください。',
     '完全に削除する',
     async (v) => {
       if (v.word !== '削除') throw Error('「削除」と入力してください。')
       stopWeather()
-      await displayCache(null)
       await save(() => {}, { replace: true })
+      // 旧版が別に保持していた一時表示用コピーも全消去の対象。
+      indexedDB.deleteDatabase('my-life-widget-display')
       location.replace('./#home')
       location.reload()
     },

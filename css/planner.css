@@ -41,7 +41,6 @@ nav button[aria-current] svg {
   color: #292930;
 }
 .dashboard :is(header, main, nav),
-.dashboard .date strong,
 .dashboard .now > strong,
 .dashboard .saved strong {
   font-family: DotGothic16, 'Hiragino Sans', sans-serif;
@@ -52,14 +51,6 @@ nav button[aria-current] svg {
 .dashboard h1 {
   font-size: 21px;
   letter-spacing: 0.04em;
-}
-.dashboard .date strong {
-  white-space: nowrap;
-  letter-spacing: 0;
-  line-height: 1.2;
-}
-.dashboard .date strong small {
-  margin-inline: 1px;
 }
 .dashboard .headlink .icon:not(.chev),
 .dashboard .quick,
@@ -84,21 +75,14 @@ nav button[aria-current] svg {
 }
 .dashboard .sub,
 .dashboard .nothing,
-.dashboard .saved,
-.dashboard .agenda > .muted {
+.dashboard .saved {
   font-size: 14px;
 }
-.dashboard .eventmini {
-  font-size: 14px;
-  gap: 6px;
-}
-.eventmini .swatch {
-  width: 9px;
-  height: 9px;
-  margin: 0 3px;
-}
-.eventmini time {
-  min-width: 32px;
+.taskDate {
+  display: block;
+  padding: 0 0 9px 4px;
+  font-size: 18px;
+  font-weight: 600;
 }
 .dashboard .tasktabs button {
   font-size: 14px;
@@ -110,10 +94,6 @@ nav button[aria-current] svg {
 }
 .dashboard .tasktabs {
   margin-bottom: 2px;
-}
-.checked :is(.cut, strong) {
-  color: var(--muted);
-  text-decoration: line-through;
 }
 .kind-task {
   color: #18716c;
@@ -128,70 +108,21 @@ nav button[aria-current] svg {
   color: #d0abe7;
 }
 @media (max-width: 510px) {
-  .dashboard .dates {
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr) 14px;
-    gap: 7px;
-  }
-  .dashboard .agenda > .muted {
-    font-size: 12px;
-  }
-  .dashboard .date strong {
-    font-size: 25px;
-  }
-  .dashboard .date strong small {
-    font-size: 17px;
-  }
-  .dashboard .agenda {
-    padding-left: 11px;
-  }
-  .dashboard .date > span {
-    font-size: 14px;
-  }
-  .dashboard .eventmini {
-    font-size: 13px;
-    gap: 4px;
-  }
   .dashboard .tasktabs button {
     font-size: 13px;
   }
 }
 @media (max-width: 380px) {
-  .dashboard .dates {
-    grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr) 14px;
-    gap: 4px;
-  }
-  .dashboard .date strong {
-    font-size: 22px;
-  }
-  .dashboard .date strong small {
-    font-size: 15px;
-  }
-  .dashboard .agenda {
-    padding-left: 7px;
-  }
   .dashboard .tasktabs button {
-    font-size: 12px;
-  }
-  .dashboard .eventmini {
     font-size: 12px;
   }
 }
 @media (max-width: 350px) {
-  .dashboard .agenda > .muted {
-    font-size: 11px;
-  }
-  .dashboard .date strong {
-    font-size: 20px;
-  }
-  .dashboard .date strong small {
-    font-size: 14px;
-  }
   .dashboard .headlink,
   .dashboard .sub {
     font-size: 14px;
   }
   .dashboard .tasktabs button {
-    font-size: 12px;
     gap: 2px;
   }
 }
@@ -312,71 +243,60 @@ nav button[aria-current] svg {
 }
 .agendaGroup .heading {
   margin-bottom: 4px;
-}
-.agendaGroup .heading > button {
-  font-size: 13px;
-  min-height: 37px;
+  gap: 6px;
 }
 .agendaGroup .empty {
   padding: 15px 0;
 }
-.draftRow {
-  display: flex;
-  align-items: center;
+.strip {
+  background: #107773;
+  color: white;
+}
+.strip.dailyStrip {
+  background: #8153b5;
+}
+.strip.lateStrip {
+  background: #b6453c;
+}
+.agendaGroup .heading > button {
+  font-size: 13px;
+  min-height: 40px;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  gap: 4px;
+}
+
+.agendaGroup h2 {
+  flex-wrap: wrap;
+  gap: 0 6px;
+  font-size: 15px;
+  word-break: keep-all;
+}
+.agendaGroup .taskname {
+  padding-block: 12px;
   gap: 10px;
 }
-.draftRow .item {
-  flex: 1;
-  min-width: 0;
+.agendaGroup .taskname small {
+  margin-top: 2px;
+  white-space: normal;
 }
-.draftRow + .draftRow, .item + .draftRow, .draftRow + .item {
-  border-top: 1px solid var(--line);
+.agendaGroup .taskname strong {
+  font-size: 15px;
 }
-.draftRow .draftLink {
-  flex: none;
-  width: 108px;
-  min-height: 42px;
-  white-space: pre;
-  font-size: 12px;
-  padding: 6px;
-  gap: 5px;
+.agendaGroup .tick {
+  height: 48px;
 }
-.draftLink .icon {
-  width: 14px;
-}
-.draftSave {
-  margin-top: 12px;
-  display: grid;
-  gap: 8px;
-}
-.draftOptions > summary {
-  padding: 9px 0;
-  cursor: pointer;
-  list-style: none;
-}
-.draftOptions > summary::-webkit-details-marker {
-  display: none;
-}
-.draftOptions > summary::after {
-  content: '';
-  display: inline-block;
-  margin: 0 4px 3px 10px;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
-  transform: rotate(45deg);
-}
-.draftOptions[open] > summary::after {
-  transform: rotate(225deg);
-  margin-bottom: 0;
-}
-@media (max-width: 359px) {
-  .draftRow .draftLink {
-    width: 95px;
+@media (max-width: 380px) {
+  .agendaGroup .heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
-  .draftLink .icon {
-    display: none;
+  .agendaGroup .heading > button {
+    font-size: 12px;
+  }
+  .agendaGroup h2 {
+    font-size: 14px;
   }
 }
 @media (max-height: 700px) {
@@ -430,121 +350,6 @@ nav button[aria-current] svg {
   .monthgrid {
     --cell: clamp(62px, 9vh, 104px);
   }
-}
-.swatch {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  border: 1px solid #1112;
-  display: inline-block;
-}
-.genreBlock {
-  background: var(--field);
-  border-radius: 14px;
-  padding-inline: 14px;
-}
-.genreSummary > span {
-  flex-shrink: 0;
-}
-.genreSummary {
-  width: 100%;
-  min-height: 48px;
-}
-.genreSummary b {
-  overflow-wrap: anywhere;
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-  color: var(--sub);
-  text-align: right;
-}
-.genreList {
-  padding-bottom: 14px;
-}
-.genreOptions {
-  max-height: 190px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  border-top: 1px solid var(--line);
-}
-.genreChoice {
-  overflow-wrap: anywhere;
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-direction: row;
-  min-height: 43px;
-  font-size: 14px;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-}
-.genreChoice input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-}
-.genreChoice:focus-within {
-  outline: 1px solid var(--muted);
-  outline-offset: -2px;
-}
-.genreChoice .icon:last-child {
-  margin-left: auto;
-  color: var(--green);
-  opacity: 0;
-}
-.genreChoice input:checked ~ .icon:last-child {
-  opacity: 1;
-}
-.makeGenre {
-  margin: 12px 0;
-}
-.makeGenre input {
-  background: var(--panel);
-}
-.colorline {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  justify-items: center;
-  margin-block: 10px;
-  row-gap: 8px;
-}
-.colorline button,
-.customcolor {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.colorline button[aria-pressed='false'] .icon {
-  visibility: hidden;
-}
-.colorline button[aria-pressed='true'] {
-  outline: 1px solid var(--fg);
-  outline-offset: 2px;
-}
-.customcolor {
-  border: 2px solid var(--muted);
-  overflow: hidden;
-}
-.customcolor input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
 }
 .afford {
   display: flex;
@@ -664,35 +469,4 @@ nav button[aria-current] svg {
 }
 .icon .steps {
   margin-block: 20px;
-}
-#widgetSource details {
-  margin-top: 14px;
-}
-#widgetSource textarea {
-  margin: 8px 0;
-  font-family: monospace;
-}
-#widgetUpdate > details > p,
-#widgetSource > details > p {
-  margin: 8px 0;
-}
-#widgetUpdate textarea {
-  font-family: monospace;
-  margin-top: 8px;
-}
-#copyStatus {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--sub);
-}
-#copyStatus:empty {
-  display: none;
-}
-.agendaPreview {
-  display: block;
-  width: 100%;
-  max-width: 380px;
-  margin: auto;
-  border-radius: 20px;
-  outline: 1px solid var(--rim);
 }

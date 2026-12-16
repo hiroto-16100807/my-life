@@ -1,11 +1,10 @@
 import { routineDay } from './agenda.js'
 import { data, save, put, remove } from './storage.js'
-import { today, add, day, week, jst, stamp, md } from './dates.js'
+import { today, add, day, week, jst, stamp, md, label } from './dates.js'
 import {
   $,
   actions,
   btn,
-  ib,
   ic,
   esc,
   form,
@@ -45,15 +44,15 @@ const routineText = (x) =>
       ? '毎月 ' + x.nth + '日'
       : kinds.find((k) => k[0] === x.kind)?.[1]
 const complete = (x, d = today()) => (x.kind ? x.done.includes(d) : !!x.completed)
-const deadline = (x) =>
-  x.kind ? (x.time ? today() + 'T' + x.time : '') : x.date ? x.date + 'T' + (x.time || '23:59') : ''
-export function dueText(x) {
-  const d = x.kind ? today() : x.date,
-    limit = deadline(x)
+const deadline = (x, date = today()) =>
+  x.kind ? (x.time ? date + 'T' + x.time : '') : x.date ? x.date + 'T' + (x.time || '23:59') : ''
+export function dueText(x, date = today()) {
+  const d = x.kind ? date : x.date,
+    limit = deadline(x, date)
   if (!limit) return '<span class="muted">' + (x.kind ? '時刻なし' : '期限なし') + '</span>'
   const left = Date.parse(limit + ':00+09:00') - Date.parse(jst() + ':00+09:00')
-  const late = left < 0 && !complete(x),
-    soon = !complete(x) && !late && left <= 3 * 3600000
+  const late = left < 0 && !complete(x, date),
+    soon = !complete(x, date) && !late && left <= 3 * 3600000
   const name =
     d === today()
       ? x.time
@@ -79,10 +78,14 @@ function list(r, home) {
             b.priority - a.priority),
     )
 }
+export function tickButton(x, d = today()) {
+  const checked = complete(x, d)
+  return `<button type="button" role="checkbox" aria-checked="${checked}" aria-label="${esc(x.title)}" class="tick" data-a="toggle" data-v="${x.id}/${d}"><span>${checked ? ic('check', 14) : ''}</span></button>`
+}
 function row(x, home = false, all = false) {
   const checked = complete(x)
   return `<div class="task ${checked && !all ? 'done' : ''}">
-  ${all ? ic('repeat-2', 18, 'blue') : `<button type="button" role="checkbox" aria-checked="${checked}" aria-label="${esc(x.title)}" class="tick" data-a="toggle" data-v="${x.id}"><span>${checked ? ic('check', 14) : ''}</span></button>`}
+  ${all ? ic('repeat-2', 18, 'blue') : tickButton(x)}
   <button class="taskname" data-a="${home ? 'go' : x.kind ? 'routineEdit' : 'taskEdit'}" data-v="${home ? 'tasks' : x.id}">
     <span class="grow"><span class="name">${esc(x.title)}</span>
     ${!home ? `<small>${x.kind ? routineText(x) : x.priority ? '優先度 ' + priorities.find((p) => +p[0] === x.priority)[1] : ''} ${x.completed ? '完了 ' + stamp(x.completed) : ''}</small><span class="muted cut">${esc(x.memo)}</span>` : ''}</span>
@@ -105,7 +108,7 @@ export function tasks(home = false) {
   )
   const rows = (home ? items.slice(0, 5) : items).map((x) => row(x, home)).join('')
   if (home)
-    return `<section class="card homecard todo" data-a="go" data-v="tasks">${tabs}${rows || `<p class="nothing">${r ? '今日のルーティンはありません' : 'やることはまだありません'}</p>`}
+    return `<section class="card homecard todo" data-a="go" data-v="tasks"><time class="taskDate" datetime="${today()}">${label(today())}</time>${tabs}${rows || `<p class="nothing">${r ? '今日のルーティンはありません' : 'やることはまだありません'}</p>`}
     <div class="row">${addButton}${items.length > 5 ? btn('go', 'ほか ' + (items.length - 5) + ' 件', '', 'tasks', 'plain') : ''}</div></section>`
   const tool = r
     ? `<h3>今日のルーティン　${count}</h3>`
@@ -143,8 +146,7 @@ export function tasks(home = false) {
     card(
       '',
       `<details><summary>${ic('history', 18)} 完了履歴（${history.length}）</summary>${history.map(([d, t]) => `<div class="item"><small>${d}</small>${esc(t)}</div>`).join('') || empty('完了した記録はありません')}</details>`,
-    ) +
-    btn('widgetPush', 'Scriptable に反映', 'smartphone', '', 'plain wide')
+    )
   )
 }
 export function bindTasks() {
@@ -158,13 +160,14 @@ export function bindTasks() {
     redraw()
   }
 }
-function edit(id, r) {
+export function editTask(id, r, date, afterSave) {
   const key = r ? 'routines' : 'tasks',
-    x = data[key].find((t) => t.id === id) || {}
+    x = data[key].find((t) => t.id === id) || {},
+    base = x.date || date || today()
   const weekdays = [...week]
     .map(
       (w, i) =>
-        `<label><input type="checkbox" name="days" value="${i}" ${(x.days || [day(today())]).includes(i) ? 'checked' : ''}><span>${w}</span></label>`,
+        `<label><input type="checkbox" name="days" value="${i}" ${(x.days || [day(base)]).includes(i) ? 'checked' : ''}><span>${w}</span></label>`,
     )
     .join('')
   const config = r
@@ -173,7 +176,7 @@ function edit(id, r) {
       `<div id="monthly">${select(
         '実施日',
         'nth',
-        x.nth || +today().slice(-2),
+        x.nth || +base.slice(-2),
         Array.from({ length: 31 }, (_, i) => [i + 1, i + 1 + '日']),
       )}<small>該当日がない月はお休みです。</small></div>`
     : ''
@@ -183,7 +186,13 @@ function edit(id, r) {
     titleField(r ? 'ルーティン名' : 'やることの内容', x.title) +
       config +
       both(
-        field(r ? '開始日' : '期限日', 'date', x.date || (r ? today() : ''), 'date', r ? 'required' : ''),
+        field(
+          r ? '開始日' : '期限日',
+          'date',
+          id ? x.date : date || (r ? today() : ''),
+          'date',
+          r ? 'required' : '',
+        ),
         field('期限時刻', 'time', x.time, 'time'),
       ) +
       (r
@@ -209,12 +218,20 @@ function edit(id, r) {
           completed: v.completed ? x.completed || Date.now() : 0,
         })
       await save((s) => put(s, key, record))
+      afterSave?.(record.date)
       redraw()
     },
     {
       setup(f) {
         if (!r) return
-        f.onchange = () => {
+        f.onchange = (event) => {
+          if (!id && event?.target === f.elements.date && f.elements.date.value) {
+            const start = f.elements.date.value
+            if (f.elements.kind.value !== 'weekly') {
+              for (const box of f.elements.days) box.checked = Number(box.value) === day(start)
+            }
+            if (f.elements.kind.value !== 'monthly') f.elements.nth.value = Number(start.slice(-2))
+          }
           $('#weekly', f).hidden = f.elements.kind.value !== 'weekly'
           $('#monthly', f).hidden = f.elements.kind.value !== 'monthly'
         }
@@ -243,12 +260,13 @@ Object.assign(actions, {
     mode = v
     redraw()
   },
-  taskEdit: (v) => edit(v, false),
-  routineEdit: (v) => edit(v, true),
-  async toggle(id) {
-    const d = today()
+  taskEdit: (v) => editTask(v, false),
+  routineEdit: (v) => editTask(v, true),
+  async toggle(value) {
+    const [id, d] = value.split('/')
     await save((s) => {
-      const x = s[mode].find((t) => t.id === id)
+      const x = s.tasks.find((t) => t.id === id) || s.routines.find((t) => t.id === id)
+      if (!x || (x.kind && !scheduled(x, d))) return
       if (x.kind) x.done = complete(x, d) ? x.done.filter((day) => day !== d) : [...x.done, d]
       else x.completed = x.completed ? 0 : Date.now()
       x.updated = Date.now()

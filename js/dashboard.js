@@ -1,11 +1,9 @@
-import { startGoogle } from './google.js'
 import { data, startDB } from './storage.js'
 import { $, actions, ib, ic, btn, route, go, sheet, close, redraw, warn, toast, esc } from './ui.js'
 import { today, jst } from './dates.js'
 import { NAME, settings, bindSettings, theme } from './settings.js'
 import { iconPage, bindIcon } from './homeIcon.js'
-import { genres } from './genres.js'
-import { dateCard, resetCalendar, calendar } from './calendar.js'
+import { resetCalendar, calendar } from './calendar.js'
 import { tasks, bindTasks } from './tasks.js'
 import { weatherCard, weather, refresh } from './weather.js'
 import { savings, savingCard } from './savings.js'
@@ -21,20 +19,12 @@ import {
   flush,
   leaveEditor,
 } from './notes.js'
-import { initMirror, mirrorPage, displayTheme, fromWidget } from './mirror.js'
-const home = () =>
-  (mirrorPage('home') || dateCard() + tasks(true)) +
-  weatherCard() +
-  savingCard() +
-  feelingCard() +
-  notesCard()
+const home = () => tasks(true) + weatherCard() + savingCard() + feelingCard() + notesCard()
 const pages = {
   icon: ['アイコン設定', 'smartphone', iconPage, bindIcon],
   home: [NAME, 'house', home],
-  schedule: ['カレンダー', 'calendar-days', calendar],
-  genres: ['ジャンル管理', 'calendar-days', genres],
-  calendar: ['カレンダー', 'calendar-days', calendar],
-  tasks: ['タスク管理', 'list-checks', tasks, bindTasks],
+  tasks: ['タスク管理', 'calendar-days', calendar],
+  list: ['一覧と完了履歴', 'list-checks', tasks, bindTasks],
   weather: ['天気', 'cloud-sun', weather],
   savings: ['我慢リスト', 'piggy-bank', savings],
   feelings: ['気持ちの整理', 'book-heart', feelings],
@@ -44,7 +34,7 @@ const pages = {
 }
 const nav = {
   home: 'ホーム',
-  calendar: '予定',
+  tasks: 'タスク',
   savings: '我慢',
   feelings: '気持ち',
   notes: 'メモ',
@@ -61,10 +51,8 @@ function draw() {
   const active =
     {
       icon: 'settings',
-      schedule: 'calendar',
-      genres: 'calendar',
+      list: 'tasks',
       editor: 'notes',
-      tasks: 'home',
       weather: 'home',
     }[key] || key
   document.body.classList.toggle('dashboard', key === 'home')
@@ -79,26 +67,17 @@ function draw() {
     .join('')}</div>`
   const scroll = $('.hours')?.scrollLeft || 0
   main.className = key
-  if (fromWidget) {
-    theme()
-    displayTheme()
-  }
-  main.innerHTML =
-    key === 'home'
-      ? render()
-      : key === 'settings'
-        ? mirrorPage(key) + render()
-        : mirrorPage(key) || render()
+  main.innerHTML = render()
   if ($('.hours')) $('.hours').scrollLeft = scroll
-  if (fromWidget && key === 'settings') {
-    const send = $('[data-a=widgetPush]')
-    if (send) send.closest('.card').hidden = true
-  }
   bind?.()
 }
 function back() {
   if (history.state?.internal) return history.back()
-  go({ icon: 'settings', genres: 'calendar', editor: 'notes' }[route()] || 'home')
+  go({ icon: 'settings', list: 'tasks', editor: 'notes' }[route()] || 'home')
+}
+function redirectLegacy() {
+  if (['calendar', 'schedule', 'genres'].includes(route()))
+    history.replaceState(history.state, '', '#tasks')
 }
 async function navigate() {
   if (editing()) {
@@ -112,14 +91,15 @@ async function navigate() {
     leaveEditor()
   }
   if (!history.state) history.replaceState({ internal: true }, '')
-  if (['calendar', 'schedule'].includes(route()) && previous !== '#genres') resetCalendar()
+  redirectLegacy()
+  if (route() === 'tasks' && previous !== '#list') resetCalendar()
   previous = location.hash || '#home'
   close()
   draw()
   window.scrollTo(0, 0)
 }
 function menu() {
-  const ids = ['home', 'calendar', 'tasks', 'weather', 'savings', 'feelings', 'notes', 'settings']
+  const ids = ['home', 'tasks', 'weather', 'savings', 'feelings', 'notes', 'settings']
   sheet(
     NAME,
     `<div class="menu">${ids.map((key) => btn('go', key === 'home' ? 'ホーム' : pages[key][0], pages[key][1], key, 'item')).join('')}</div>`,
@@ -132,31 +112,10 @@ function tick() {
   if (dayChanged || jst() !== lastMinute) {
     lastDate = today()
     lastMinute = jst()
-    if (
-      ['home', 'tasks', 'weather'].includes(route()) ||
-      (dayChanged && ['schedule', 'calendar', 'savings'].includes(route()))
-    )
+    if (['home', 'tasks', 'list', 'weather'].includes(route()) || (dayChanged && route() === 'savings'))
       draw()
   }
   if (route() === 'home' || route() === 'weather') refresh()
-}
-// iOS は再開のきっかけを通知しない。ウィジェット反映時に選択した場合だけ、
-// スタンドアロンで再び表示したときにトップへ戻る。入力・編集中は中断しない。
-function returnHome() {
-  if (
-    !data?.settings.homeOnResume ||
-    !(navigator.standalone || matchMedia('(display-mode: standalone)').matches) ||
-    editing() ||
-    $('dialog[open]') ||
-    document.activeElement?.matches('textarea,input,select,[contenteditable]')
-  )
-    return
-  if (route() !== 'home') {
-    history.replaceState({ internal: false }, '', './')
-    previous = '#home'
-    draw()
-  }
-  window.scrollTo(0, 0)
 }
 function offerUpdate() {
   const banner = $('#alert')
@@ -203,7 +162,7 @@ document.addEventListener('databaseblocked', () =>
 )
 async function init() {
   await startDB()
-  await initMirror()
+  redirectLegacy()
   theme()
   previous = location.hash || '#home'
   history.replaceState(history.state || { internal: false }, '')
@@ -220,7 +179,6 @@ async function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) flush().catch(warn)
     else {
-      returnHome()
       tick()
       refresh()
     }
@@ -238,7 +196,6 @@ async function init() {
   draw()
   setInterval(tick, 15000)
   setupWorker()
-  startGoogle()
   refresh()
 }
 init().catch((e) => {

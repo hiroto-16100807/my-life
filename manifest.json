@@ -3,7 +3,7 @@
   "name": "My Life",
   "short_name": "My Life",
   "lang": "ja",
-  "description": "毎日の予定、タスク、天気と記録をひとつに。",
+  "description": "やることとルーティンをカレンダーで管理。天気や日々の記録もひとつに。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

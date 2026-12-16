@@ -1,13 +1,10 @@
-import { iphonePanel } from './iphone.js'
-import { googlePanel } from './google.js'
 import { data, save } from './storage.js'
 import { stamp, money } from './dates.js'
 import { $, actions, ic, btn, card, esc, segment, external, toast, redraw, form, field } from './ui.js'
 import { regionControls } from './weather.js'
-import { widgetGuide } from './widget.js'
 import { restore } from './backup.js'
 export const NAME = 'My Life',
-  VERSION = '1.5.0'
+  VERSION = '1.6.0'
 const media = matchMedia('(prefers-color-scheme: dark)')
 export function theme() {
   const s = data.settings.theme
@@ -37,14 +34,6 @@ export function settings() {
       ),
       'sun',
     ) +
-    (location.pathname.endsWith('/today.html')
-      ? ''
-      : setting(
-          'シンプルカレンダー連携',
-          '<div id="iphonePanel">' + iphonePanel() + '</div>',
-          'smartphone',
-        ) + setting('Googleカレンダー連携', googlePanel(), 'calendar-days')) +
-    setting('iPhoneウィジェット（Scriptable・任意）', widgetGuide(), 'smartphone') +
     setting('天気の地域', `<div id="region">${regionControls()}</div>`, 'map-pin') +
     setting(
       '節約目標',
@@ -60,7 +49,7 @@ export function settings() {
     ) +
     setting(
       'データの保存',
-      `<div id="space" class="muted"></div><p class="copy">記録や写真はこのブラウザの IndexedDB に保存します。Google 連携を有効にした場合のみ、通常の予定を同期します。ブラウザデータの削除、端末の空き容量不足、アプリの削除などで失われる可能性があります。定期的にバックアップしてください。</p>
+      `<div id="space" class="muted"></div><p class="copy">記録や写真はこのブラウザの IndexedDB に保存します。ブラウザデータの削除、端末の空き容量不足、アプリの削除などで失われる可能性があります。定期的にバックアップしてください。</p>
      <p id="persistent"></p>${btn('persist', '永続保存をリクエスト', 'hard-drive')}<div class="line">${btn('wipe', 'データを全削除', 'trash-2', '', 'red')}</div>`,
       'hard-drive',
     ) +
@@ -71,7 +60,7 @@ export function settings() {
     ) +
     setting(
       'プライバシー',
-      `<p class="copy">個人の記録はこの端末に保存します。iPhone の自動追加を有効にすると、通常の予定の名前・日時・終日・場所を URL でショートカットに渡します。保存先によっては iCloud や Google、共有相手にも反映されます。「保存してGoogleを開く」「Googleに追加」を押すと、予定名・日時・場所・繰り返しを Google の入力画面に渡します。これらはブラウザの履歴に残る場合があります。双方向の Google 連携を設定すると、認証とカレンダー選択に必要な情報を Google とやり取りします。同期対象は通常の予定（説明・場所を含む）です。天気のために地域の座標を Open-Meteo に送信します。端末の地名検索で候補がないときだけ、検索語を同社の地名検索に送ります。Scriptable を使う場合は、「今日の予定を反映」を押したときだけ、表示に必要な予定・タスク・日課の情報をクリップボード経由でScriptableに渡します。Safariで受け取ると、表示用コピーをブラウザの別領域に保存します。アクセス解析は使いません。</p>
+      `<p class="copy">タスクやルーティン、メモ、画像などの記録はこの端末に保存します。天気の取得には地域の緯度・経度を Open-Meteo に送り、端末の地名検索で候補がないときだけ検索語も同社に送ります。アクセス解析は使いません。</p>
     <small>外部リンクは通信が必要です。移動先のプライバシーポリシーが適用されます。端末のロックで記録を保護してください。</small>
     <p>天気　${external('https://open-meteo.com/', 'Open-Meteo')}<br>地名　${external('https://www.geonames.org/', 'GeoNames')}（加工）<br>${external('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}　・　アイコン　${external('https://lucide.dev/', 'Lucide')}</p>`,
       'shield-check',
