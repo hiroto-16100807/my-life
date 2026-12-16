@@ -69,13 +69,16 @@ export function notesCard() {
   return homeCard(
     'notes',
     `<span>${ic('folder', 21, 'gold')}メモ</span>`,
-    `<p class="sub">フォルダ ${data.folders.length} 件　・　ファイル ${data.files.length} 件</p>` +
-      recent
-        .map(
-          (x) =>
-            `<span class="recent">${ic(icon(x), 15)}<span class="cut">${esc(named(x))}</span><small>${stamp(x.updated).slice(5)}</small></span>`,
-        )
-        .join(''),
+    `<div class="row noteCounts"><p class="sub">フォルダ ${data.folders.length} 件　・　ファイル ${data.files.length} 件</p>
+      ${recent.length ? btn('newFile', '作成', 'plus', '', 'quick', 'aria-label="メモを作成"') : ''}</div>` +
+      (recent.length
+        ? recent
+            .map(
+              (x) =>
+                `<span class="recent">${ic(icon(x), 15)}<span class="cut">${esc(named(x))}</span><small>${stamp(x.updated).slice(5)}</small></span>`,
+            )
+            .join('')
+        : btn('newFile', 'メモを作成', 'plus', '', 'quick')),
     'notes',
   )
 }
@@ -413,14 +416,9 @@ export function bindEditor() {
     addImages([...e.dataTransfer.files])
   }
 }
-function refreshEditor(focus) {
+function refreshEditor() {
   changed()
   redraw()
-  if (focus != null) {
-    const t = $('textarea[data-index="' + focus + '"]')
-    t?.focus()
-    t?.setSelectionRange(0, 0)
-  }
 }
 function insert(items) {
   if (!items.length) return
@@ -433,8 +431,9 @@ function insert(items) {
   for (const item of items) next.push(item, text(''))
   next.at(-1).value = value.slice(end)
   blocks.splice(i, 1, ...next)
-  cursor = null
-  refreshEditor(i + next.length - 1)
+  // 次の挿入位置だけを保持し、キーボードは入力欄をタップしたときに開く。
+  cursor = { i: i + next.length - 1, start: 0, end: 0 }
+  refreshEditor()
 }
 export function imageOK(blob) {
   return new Promise((resolve, reject) => {
@@ -473,7 +472,7 @@ function linkForm(i) {
   const b = draft.blocks[i] || {}
   form(
     'URL' + (b.url ? 'を編集' : 'を追加'),
-    field('URL', 'url', b.url, 'url', 'required autofocus placeholder="https://"') +
+    field('URL', 'url', b.url, 'url', 'required placeholder="https://"') +
       field('表示名（任意）', 'name', b.name),
     (v) => {
       if (!safeLink(v.url)) throw Error('http または https のURLを入力してください。')

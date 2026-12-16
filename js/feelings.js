@@ -22,7 +22,8 @@ export function feelingCard() {
   return homeCard(
     'feelings',
     `<span>${ic('book-heart', 20, 'violet')}気持ちの整理</span>`,
-    '<p class="sub">気になったことを、ここにそっと書き留めて。</p>',
+    '<p class="sub">気になったことを、ここにそっと書き留めて。</p>' +
+      btn('feelingEdit', '記録する', 'plus', '', 'quick'),
     'feel',
   )
 }
@@ -87,7 +88,7 @@ function edit(key = '') {
       'title',
       x.title,
       'text',
-      'maxlength="180" autofocus placeholder="空欄なら本文から要約"',
+      'maxlength="180" placeholder="空欄なら本文から要約"',
     ) + area('具体的な内容', x.body, 'body'),
     async (v, fd, f) => {
       if (!v.title && !v.body.trim()) throw Error('タイトルか内容を入力してください。')

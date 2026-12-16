@@ -78,22 +78,93 @@ nav button[aria-current] svg {
 .dashboard .saved {
   font-size: 14px;
 }
-.taskDate {
-  display: block;
-  padding: 0 0 9px 4px;
+.dashboard .taskDate {
+  min-height: 40px;
   font-size: 18px;
-  font-weight: 600;
+  padding-left: 3px;
+}
+.dashboard .todo {
+  padding-block: 6px 12px;
+}
+.dashboard .tasktabs {
+  gap: 4px;
+  margin: 4px 0 2px;
 }
 .dashboard .tasktabs button {
-  font-size: 14px;
+  flex: 1 1 auto;
+  min-height: 46px;
+  font-size: clamp(14px, 4vw, 16px);
+  gap: 4px;
+  padding: 8px 4px;
+}
+.dashboard .tasktabs small {
+  font-size: 12px;
 }
 .dashboard .tasktabs .chosen {
   background: var(--bubble);
   box-shadow: 0 1px 3px #15151f18;
   border: 1px solid var(--line);
 }
-.dashboard .tasktabs {
-  margin-bottom: 2px;
+.homeSummaries {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--gap);
+}
+.homeSummaries .quick {
+  margin-top: 14px;
+  width: 100%;
+}
+.noteCounts .quick {
+  width: auto;
+  flex-shrink: 0;
+  margin-top: 4px;
+  font-size: 15px;
+  gap: 3px;
+}
+.homeSummaries .recent {
+  margin-top: 6px;
+}
+.homecard.weather {
+  padding-block: 10px 8px;
+}
+.homecard.weather .headlink {
+  font-size: 15px;
+}
+.homecard.weather .now {
+  gap: 7px;
+  min-height: 55px;
+  padding-block: 5px;
+}
+.homecard.weather .now > strong {
+  font-size: 30px;
+}
+.homecard.weather .now .weathericon {
+  width: 31px;
+  height: 31px;
+}
+.homecard.weather .now b {
+  font-size: 13px;
+}
+.homecard.weather .now small {
+  font-size: 11px;
+}
+.homecard.weather .hours {
+  padding-block: 7px 4px;
+}
+.homecard.weather .hours > div {
+  font-size: 13px;
+  gap: 2px;
+  line-height: 1.35;
+}
+.homecard.weather .hours [role='img'] {
+  display: flex;
+}
+.homecard.weather .hours .weathericon {
+  width: 18px;
+  height: 18px;
+}
+.homecard.weather .weatherfoot {
+  margin-top: 2px;
 }
 .kind-task {
   color: #18716c;
@@ -106,16 +177,6 @@ nav button[aria-current] svg {
 }
 [data-theme='dark'] .kind-routine {
   color: #d0abe7;
-}
-@media (max-width: 510px) {
-  .dashboard .tasktabs button {
-    font-size: 13px;
-  }
-}
-@media (max-width: 380px) {
-  .dashboard .tasktabs button {
-    font-size: 12px;
-  }
 }
 @media (max-width: 350px) {
   .dashboard .headlink,
@@ -259,8 +320,8 @@ nav button[aria-current] svg {
   background: #b6453c;
 }
 .agendaGroup .heading > button {
-  font-size: 13px;
-  min-height: 40px;
+  font-size: 15px;
+  min-height: 48px;
   flex-shrink: 0;
   padding: 8px 12px;
   gap: 4px;
@@ -286,17 +347,11 @@ nav button[aria-current] svg {
 .agendaGroup .tick {
   height: 48px;
 }
-@media (max-width: 380px) {
+@media (max-width: 430px) {
   .agendaGroup .heading {
     flex-direction: column;
     align-items: stretch;
     gap: 8px;
-  }
-  .agendaGroup .heading > button {
-    font-size: 12px;
-  }
-  .agendaGroup h2 {
-    font-size: 14px;
   }
 }
 @media (max-height: 700px) {

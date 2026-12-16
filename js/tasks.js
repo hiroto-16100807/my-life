@@ -98,7 +98,7 @@ export function tasks(home = false) {
   const count = routines.filter((x) => complete(x)).length + '/' + routines.length
   const tabs = `<div class="tasktabs">${btn('taskTab', 'やることリスト', 'list-checks', 'tasks', !r ? 'chosen' : '', `aria-pressed="${!r}"`)}
     <button data-a="taskTab" data-v="routines" class="${r ? 'chosen' : ''}" aria-pressed="${r}">${ic('repeat-2', 16)}ルーティン <small>${count}</small></button>
-    ${home ? `<button data-a="go" data-v="tasks" aria-label="タスク管理を開く" class="more">${arrow}</button>` : ''}</div>`
+    </div>`
   const addButton = btn(
     r ? 'routineEdit' : 'taskEdit',
     r ? 'ルーティンを追加' : 'タスクを追加',
@@ -108,7 +108,7 @@ export function tasks(home = false) {
   )
   const rows = (home ? items.slice(0, 5) : items).map((x) => row(x, home)).join('')
   if (home)
-    return `<section class="card homecard todo" data-a="go" data-v="tasks"><time class="taskDate" datetime="${today()}">${label(today())}</time>${tabs}${rows || `<p class="nothing">${r ? '今日のルーティンはありません' : 'やることはまだありません'}</p>`}
+    return `<section class="card homecard todo" data-a="go" data-v="tasks"><button type="button" data-a="go" data-v="tasks" aria-label="タスク管理を開く" class="headlink taskDate"><time datetime="${today()}">${label(today())}</time>${arrow}</button>${tabs}${rows || `<p class="nothing">${r ? '今日のルーティンはありません' : 'やることはまだありません'}</p>`}
     <div class="row">${addButton}${items.length > 5 ? btn('go', 'ほか ' + (items.length - 5) + ' 件', '', 'tasks', 'plain') : ''}</div></section>`
   const tool = r
     ? `<h3>今日のルーティン　${count}</h3>`

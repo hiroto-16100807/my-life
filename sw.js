@@ -1,4 +1,4 @@
-const VERSION = '4d08a6834fc25d'
+const VERSION = 'ef0fc4c4b3311b'
 const ASSETS = [
   './apple-touch-icon.png',
   './css/planner.css',

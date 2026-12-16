@@ -37,7 +37,7 @@ export const select = (label, k, v, options, extra = '') =>
   `<label>${label}<select name="${k}" ${extra}>${opts(options, v)}</select></label>`
 export const field = (label, k, v = '', type = 'text', extra = '') =>
   `<label>${label}<input type="${type}" name="${k}" value="${esc(v)}" ${extra} ${type === 'date' || type === 'datetime-local' ? 'min="1000-01-01' + (type === 'date' ? '' : 'T00:00') + '" max="9999-12-31' + (type === 'date' ? '' : 'T23:59') + '"' : ''}></label>`
-export const titleField = (name, v) => field(name, 'title', v, 'text', 'maxlength="180" required autofocus')
+export const titleField = (name, v) => field(name, 'title', v, 'text', 'maxlength="180" required')
 export const area = (label, v = '', k = 'memo') =>
   `<label>${label}<textarea name="${k}" rows="3">${esc(v)}</textarea></label>`
 export const check = (label, k, on) =>
@@ -68,7 +68,7 @@ export function close() {
 export function sheet(title, body, cls = '') {
   if (dialog.open) close()
   dialog.className = cls
-  dialog.innerHTML = `<div class="row sheethead"><h2 id="sheetTitle">${esc(title)}</h2>${ib('close', 'x', '閉じる')}</div><div class="sheetbody">${body}</div>`
+  dialog.innerHTML = `<div class="row sheethead"><h2 id="sheetTitle" tabindex="-1" autofocus>${esc(title)}</h2>${ib('close', 'x', '閉じる')}</div><div class="sheetbody">${body}</div>`
   dialog.showModal()
   dialog.scrollTop = 0
 }

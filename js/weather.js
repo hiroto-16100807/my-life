@@ -329,7 +329,7 @@ function search() {
   results = [nagoya]
   const f = form(
     '地域を変更',
-    field('都市名', 'city', '', 'text', 'placeholder="例　名古屋、東京、London" required autofocus') +
+    field('都市名', 'city', '', 'text', 'placeholder="例　名古屋、東京、London" required') +
       `<div id="results">${btn('chooseCity', '愛知県 名古屋市', 'map-pin', '0', 'plain')}</div>${attr()}`,
     async ({ city }) => {
       const target = $('#results', f)

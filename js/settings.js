@@ -4,7 +4,7 @@ import { $, actions, ic, btn, card, esc, segment, external, toast, redraw, form,
 import { regionControls } from './weather.js'
 import { restore } from './backup.js'
 export const NAME = 'My Life',
-  VERSION = '1.6.0'
+  VERSION = '1.6.1'
 const media = matchMedia('(prefers-color-scheme: dark)')
 export function theme() {
   const s = data.settings.theme

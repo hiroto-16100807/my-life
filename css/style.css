@@ -494,10 +494,6 @@ button.red:not(.ib, .item) {
   color: inherit;
   font-size: 12px;
 }
-.tasktabs .more {
-  margin-left: auto;
-  padding-inline: 6px 0;
-}
 .task {
   gap: 0;
   min-height: 44px;
@@ -546,14 +542,46 @@ button.red:not(.ib, .item) {
   padding: 16px 2px 12px;
   font-size: 13px;
 }
-.todo > .row:last-child {
-  border-top: 1px solid var(--line);
-}
 .quick {
   color: var(--blue);
-  font-size: 13px;
-  gap: 6px;
-  padding: 2px;
+  font-size: 16px;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 8px 12px;
+  background: var(--bubble);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+}
+.todo > .row:last-child {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  flex-wrap: wrap;
+}
+.todo .quick {
+  flex: 1 0 auto;
+}
+.list .quick {
+  width: 100%;
+  margin-top: 10px;
+}
+.quick .icon,
+.primary.wide .icon {
+  width: 20px;
+  height: 20px;
+}
+.primary.wide,
+.foot button[type='submit'],
+.sheetbody :is([data-a='newTask'], [data-a='newRoutine']) {
+  min-height: 52px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.notes .pair :is([data-a='newFile'], [data-a='newFolder']) {
+  min-height: 48px;
+  font-size: clamp(13px, 3.8vw, 16px);
+}
+.sheethead h2:focus {
+  outline: none;
 }
 summary {
   cursor: pointer;
@@ -1236,10 +1264,6 @@ figure {
   .tasktabs {
     gap: 1px;
   }
-  .tasktabs .more {
-    min-width: 22px;
-    justify-content: flex-end;
-  }
   .heading .soft {
     padding-inline: 9px;
   }
@@ -1252,7 +1276,7 @@ figure {
   .tasktabs button {
     font-size: 12px;
   }
-  .tasktabs button:not(.more) .icon {
+  .tasktabs button .icon {
     display: none;
   }
   .now > strong {
@@ -1326,11 +1350,6 @@ figure {
   max-width: calc(100% - 116px);
   overflow-wrap: anywhere;
 }
-@media (min-width: 651px) {
-  .home .hours > div {
-    gap: 4px;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
   .hours::-webkit-scrollbar {
     display: block;
@@ -1350,9 +1369,6 @@ figure {
   }
   .saving .saved strong {
     font-size: 25px;
-  }
-  .home .hours > div {
-    gap: 4px;
   }
 }
 @media (max-width: 360px) {

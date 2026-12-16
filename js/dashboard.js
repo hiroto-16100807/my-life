@@ -19,7 +19,10 @@ import {
   flush,
   leaveEditor,
 } from './notes.js'
-const home = () => tasks(true) + weatherCard() + savingCard() + feelingCard() + notesCard()
+const home = () =>
+  tasks(true) +
+  weatherCard() +
+  `<div class="homeSummaries">${savingCard()}${feelingCard()}${notesCard()}</div>`
 const pages = {
   icon: ['アイコン設定', 'smartphone', iconPage, bindIcon],
   home: [NAME, 'house', home],
